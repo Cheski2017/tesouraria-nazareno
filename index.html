@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NazaControl — Tesouraria Nazareno Guarapuava</title>
+<title>NazaController — Tesouraria Nazareno Guarapuava</title>
 <style>
   :root {
     color-scheme: light;
@@ -557,7 +557,7 @@
     .hbar-value { font-size: 11px; }
   }
 
-  /* ---------- Login (NazaControl) ---------- */
+  /* ---------- Login (NazaController) ---------- */
   #login-overlay {
     position: fixed; inset: 0; z-index: 99999;
     background:
@@ -626,7 +626,7 @@
   .login-copy { text-align: center; font-size: 11px; color: #64748B; margin-top: 18px; }
 </style>
 <style id="nazacontrol-v2-style">
-/* NazaControl v2 — camada visual. A lógica original permanece integral. */
+/* NazaController v2 — camada visual. A lógica original permanece integral. */
 :root, :root[data-theme="light"] {
   --sidebar-bg: #10283f;
   --sidebar-bg-hover: #1a364e;
@@ -1040,7 +1040,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
 
 <div id="login-overlay">
   <div class="login-intro">
-    <div class="login-kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v7m-3-4h6M4 21V12l8-5 8 5v9H4Zm6 0v-7h4v7"/></svg> NAZACONTROL · TESOURARIA</div>
+    <div class="login-kicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v7m-3-4h6M4 21V12l8-5 8 5v9H4Zm6 0v-7h4v7"/></svg> NAZACONTROLLER · TESOURARIA</div>
     <h2>Clareza nas contas.<br><span>Cuidado com<br>cada recurso.</span></h2>
     <p>Uma visão completa da gestão financeira da igreja, para acompanhar o presente e planejar os próximos passos.</p>
     <div class="login-features">
@@ -1052,7 +1052,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
     <form id="login-form" class="login-card">
       <div class="login-logo-wrap"><object data="LOGO.png" type="image/png" aria-label="Igreja Evangélica Nazareno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v7m-3-4h6M4 21V12l8-5 8 5v9H4Zm6 0v-7h4v7"/></svg></object></div>
       <div class="login-title">
-        <h1>Naza<span>Control</span></h1>
+        <h1>Naza<span>Controller</span></h1>
         <p class="lt-sub1">Igreja Evangélica Nazareno de Guarapuava</p>
         <p class="lt-sub2">Sistema de Controle Financeiro • Tesouraria</p>
       </div>
@@ -1089,7 +1089,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
         <div class="lf-items">Entradas • Saídas • Saldos • DRE</div>
       </div>
     </form>
-    <p class="login-copy">© NazaControl — Sistema Interno</p>
+    <p class="login-copy">© NazaController — Sistema Interno</p>
   </div>
 </div>
 
@@ -1103,7 +1103,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
         <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M6 8l6-5 6 5M4 21h16M6 21v-8M10 21v-8M14 21v-8M18 21v-8"/></svg>
       </div>
       <div class="brand-text">
-        <span class="brand-title">NazaControl</span>
+        <span class="brand-title">NazaController</span>
         <span class="brand-sub">Igreja Nazareno Guarapuava</span>
       </div>
     </div>
@@ -1319,11 +1319,11 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
         <div class="card monthly-controls"><div class="card-head"><span class="card-title">Quais meses você quer imprimir?</span></div>
           <div class="monthly-select-row"><label for="monthly-year">Ano</label><select id="monthly-year"></select><button type="button" class="monthly-secondary" id="monthly-select-all">Selecionar todos do ano</button><button type="button" class="monthly-secondary" id="monthly-clear">Limpar seleção</button></div>
           <div class="monthly-months" id="monthly-months" role="group" aria-label="Meses do demonstrativo"></div>
-          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="ledger" checked><span><strong>Modelo Banco e Dinheiro</strong><small>Como a planilha de fechamento: contas lado a lado e saldo por lançamento.</small></span></label><label><input type="radio" name="monthly-format" value="compact"><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div id="monthly-ledger-settings" class="ledger-settings" hidden><strong>Saldos anteriores por conta</strong><p>Informe o saldo anterior no Banco. O saldo em Dinheiro é a diferença para o total anterior cadastrado no NazaControl.</p><div class="ledger-opening-grid"><label>Mês de referência<select id="ledger-balance-month"></select></label><label>Saldo anterior no Banco<input id="ledger-opening-bank" type="text" inputmode="decimal" placeholder="Ex.: 1.234,56"></label><label>Saldo anterior em Dinheiro<input id="ledger-opening-cash" type="text" readonly value="—"></label></div><div id="ledger-opening-total"></div><div class="ledger-opening-actions"><button id="ledger-save-opening" class="monthly-secondary" type="button">Guardar saldos</button><span id="ledger-opening-info" role="status"></span></div></div><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
+          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="ledger" checked><span><strong>Modelo Banco e Dinheiro</strong><small>Como a planilha de fechamento: contas lado a lado e saldo por lançamento.</small></span></label><label><input type="radio" name="monthly-format" value="compact"><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div id="monthly-ledger-settings" class="ledger-settings" hidden><strong>Saldos anteriores por conta</strong><p>Informe o saldo anterior no Banco. O saldo em Dinheiro é a diferença para o total anterior cadastrado no NazaController.</p><div class="ledger-opening-grid"><label>Mês de referência<select id="ledger-balance-month"></select></label><label>Saldo anterior no Banco<input id="ledger-opening-bank" type="text" inputmode="decimal" placeholder="Ex.: 1.234,56"></label><label>Saldo anterior em Dinheiro<input id="ledger-opening-cash" type="text" readonly value="—"></label></div><div id="ledger-opening-total"></div><div class="ledger-opening-actions"><button id="ledger-save-opening" class="monthly-secondary" type="button">Guardar saldos</button><span id="ledger-opening-info" role="status"></span></div></div><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
           <div class="monthly-actions"><span id="monthly-count" aria-live="polite"></span><button type="button" class="projection-primary" id="monthly-export">Baixar PDF A4</button></div>
           <div id="monthly-status" role="status" aria-live="polite"></div>
         </div>
-        <div class="card"><div class="card-head"><span class="card-title">Prévia do documento</span></div><p class="monthly-help">Os meses disponíveis vêm dos dados carregados no NazaControl. Ao imprimir o PDF, use papel A4 e tamanho real (100%).</p><div id="monthly-preview" class="monthly-preview"></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">Prévia do documento</span></div><p class="monthly-help">Os meses disponíveis vêm dos dados carregados no NazaController. Ao imprimir o PDF, use papel A4 e tamanho real (100%).</p><div id="monthly-preview" class="monthly-preview"></div></div>
       </section>
 
       <!-- ===== APRESENTAÇÃO ===== -->
@@ -2393,7 +2393,7 @@ function projScene(title,c,tone='blue',dark=false) {
   scene.text=(text,x,y,w,size=36,color=PROJ.navy,bold=false,h=size*1.3)=>items.push({type:'text',text:String(text),x,y,w,h,size,color,bold});
   scene.rect(0,0,1600,900,dark?PROJ.navy:PROJ.white);
   scene.rect(0,0,16,900,PROJ[tone]||PROJ.blue);
-  scene.text('NAZACONTROL  /  TESOURARIA',80,45,1100,26,dark?'#B4D4F2':PROJ.mute,true);
+  scene.text('NAZACONTROLLER  /  TESOURARIA',80,45,1100,26,dark?'#B4D4F2':PROJ.mute,true);
   scene.rect(80,830,1440,2,dark?'#33516D':PROJ.line);
   scene.text('Igreja Nazareno · Guarapuava',80,851,790,24,dark?'#C7DAEE':PROJ.mute);
   scene.text(c.shortPeriod,1070,851,330,24,dark?'#C7DAEE':PROJ.mute);
@@ -2620,7 +2620,7 @@ async function projExportPptx(slides,filename,button) {
   if(typeof PptxGenJS==='undefined'){status.textContent='O PowerPoint não carregou. Verifique a conexão e atualize a página.';return;}
   button.disabled=true;const previous=button.textContent;button.textContent='Gerando PowerPoint…';status.textContent='';
   try{
-    const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='NazaControl';pptx.subject='Prestação de contas';pptx.title=filename;pptx.lang='pt-BR';
+    const pptx=new PptxGenJS();pptx.layout='LAYOUT_WIDE';pptx.author='NazaController';pptx.subject='Prestação de contas';pptx.title=filename;pptx.lang='pt-BR';
     for(const scene of slides){
       const slide=pptx.addSlide();slide.background={color:(scene.dark?PROJ.navy:PROJ.white).slice(1)};
       scene.items.forEach(it=>{
@@ -2695,7 +2695,7 @@ function monthlyScene(model){
   s.rect=(x,y,w,h,fill)=>items.push({type:'rect',x,y,w,h,rx:0,fill});
   s.text=(text,x,y,w,size=11,color=PROJ.navy,bold=false)=>items.push({type:'text',text:String(text),x,y,w,h:size*1.25,size,color,bold});
   s.rect(0,0,s.width,s.height,'#FFFFFF');s.rect(36,29,523,3,PROJ.navy);
-  s.text('NAZACONTROL  /  TESOURARIA',36,42,523,8.5,PROJ.mute,true);
+  s.text('NAZACONTROLLER  /  TESOURARIA',36,42,523,8.5,PROJ.mute,true);
   s.text('Igreja Evangélica Nazareno de Guarapuava',36,60,523,15,PROJ.navy,true);
   s.text('DEMONSTRATIVO FINANCEIRO',36,86,523,10,PROJ.mute,true);
   s.text(model.label,36,105,523,23,PROJ.navy,true);
@@ -2749,7 +2749,7 @@ function monthlyBuildMonth(month,options={}){
   if(options.note&&String(options.note).trim())paragraph('Observação: '+String(options.note).trim(),10,PROJ.navy);
   if(options.signatures){ensure(65);y+=29;s.rect(58,y,205,.6,PROJ.mute);s.rect(332,y,205,.6,PROJ.mute);s.text('Tesouraria',58,y+10,205,10,PROJ.mute);s.text('Responsável pela conferência',332,y+10,205,10,PROJ.mute);y+=30;}
   pages.forEach((p,i)=>{
-    p.rect(36,768,523,.6,'#D6E1E8');p.text('Fonte: lançamentos cadastrados no NazaControl · Valores em reais',36,780,523,8,PROJ.mute);
+    p.rect(36,768,523,.6,'#D6E1E8');p.text('Fonte: lançamentos cadastrados no NazaController · Valores em reais',36,780,523,8,PROJ.mute);
     p.text(m.label,36,796,360,8.5,PROJ.mute);p.text('Página '+(i+1)+' de '+pages.length,472,796,87,8.5,PROJ.mute);
   });return pages;
 }
@@ -2846,7 +2846,7 @@ function monthlyBuildDetailed(month,options={}){
   if(note)paragraph('Observação: '+note);
   if(options.signatures){ensure(65);y+=29;s.rect(58,y,205,.6,PROJ.mute);s.rect(332,y,205,.6,PROJ.mute);s.text('Tesouraria',58,y+10,205,10,PROJ.mute);s.text('Responsável pela conferência',332,y+10,205,10,PROJ.mute);}
   pages.forEach((page,i)=>{
-    page.rect(36,768,523,.6,'#D6E1E8');page.text('Fonte: lançamentos cadastrados no NazaControl · Valores em reais',36,780,523,8,PROJ.mute);
+    page.rect(36,768,523,.6,'#D6E1E8');page.text('Fonte: lançamentos cadastrados no NazaController · Valores em reais',36,780,523,8,PROJ.mute);
     page.text(m.label+' · detalhado',36,796,400,8.5,PROJ.mute);page.text('Página '+(i+1)+' de '+pages.length,472,796,87,8.5,PROJ.mute);
   });return pages;
 }
@@ -2881,7 +2881,7 @@ function monthlyCompactLayout(month,options,columns,font,targetHeight=null){
     scene.text=(text,left,at,w,size=font,color=PROJ.navy,bold=false)=>items.push({type:'text',text:String(text),x:left,y:at,w,h:size*1.25,size,color,bold});
     pages.push(scene);column=0;y=top;
     scene.rect(0,0,scene.width,scene.height,'#FFFFFF');scene.rect(margin,16,width,2,PROJ.navy);
-    scene.text('NAZACONTROL  /  TESOURARIA',margin,24,450,7.5,PROJ.mute,true);
+    scene.text('NAZACONTROLLER  /  TESOURARIA',margin,24,450,7.5,PROJ.mute,true);
     scene.text('Igreja Evangélica Nazareno de Guarapuava',margin,38,500,13,PROJ.navy,true);
     scene.text('DEMONSTRATIVO FINANCEIRO DETALHADO',margin,57,500,8,PROJ.mute,true);
     const monthSize=projFit(model.label,19,285);scene.text(model.label,scene.width-margin-285,36,285,monthSize,PROJ.navy,true);
@@ -2949,7 +2949,7 @@ function monthlyCompactLayout(month,options,columns,font,targetHeight=null){
     let tail=availableBottom+8;
     noteLines.forEach((line,n)=>page.text(line,margin,tail+n*10,width,8,PROJ.navy));tail+=noteHeight;
     if(options.signatures){page.rect(margin+40,tail+13,260,.5,PROJ.mute);page.rect(page.width-margin-300,tail+13,260,.5,PROJ.mute);page.text('Tesouraria',margin+40,tail+19,260,8,PROJ.mute);page.text('Responsável pela conferência',page.width-margin-300,tail+19,260,8,PROJ.mute);}
-    page.rect(margin,565,width,.5,'#D5DEE7');page.text('Fonte: lançamentos do NazaControl · Valores em reais · Subtotais junto às categorias',margin,573,width-100,7.5,PROJ.mute);page.text('Página '+(i+1)+' de '+pages.length,page.width-margin-89,573,89,7.5,PROJ.mute);
+    page.rect(margin,565,width,.5,'#D5DEE7');page.text('Fonte: lançamentos do NazaController · Valores em reais · Subtotais junto às categorias',margin,573,width-100,7.5,PROJ.mute);page.text('Página '+(i+1)+' de '+pages.length,page.width-margin-89,573,89,7.5,PROJ.mute);
   });return pages;
 }
 function monthlyBuildCompact(month,options={}){
@@ -3021,7 +3021,7 @@ function monthlyLedgerFillOpening(){
   const opening=month?monthlyLedgerOpening(month):null;
   input.value=opening?opening.bank.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
   input.disabled=!month;document.getElementById('ledger-save-opening').disabled=!month;
-  document.getElementById('ledger-opening-total').textContent=month?'Saldo anterior total no NazaControl: '+projMoney(monthlyModel(month).opening):'Selecione um mês para configurar os saldos.';
+  document.getElementById('ledger-opening-total').textContent=month?'Saldo anterior total no NazaController: '+projMoney(monthlyModel(month).opening):'Selecione um mês para configurar os saldos.';
   monthlyLedgerCashPreview();
   document.getElementById('ledger-opening-info').textContent=opening?'Saldos calculados a partir da configuração de '+mesLabelLongo(opening.anchor)+'.':'Preencha uma vez. Os meses seguintes serão calculados pelos lançamentos de cada conta.';
 }
@@ -3133,7 +3133,7 @@ function monthlyBuildLedger(month,options={}){
     let tail=summaryY+39;
     if(options.signatures){page.rect(40,tail+9,220,.5,PROJ.mute);page.rect(330,tail+9,220,.5,PROJ.mute);page.text('Tesouraria',40,tail+13,220,7,PROJ.mute);page.text('Conferência',330,tail+13,220,7,PROJ.mute);tail+=28;}
     noteLines.forEach((line,n)=>page.text(line,18,tail+n*9,559,7,PROJ.mute));
-    page.text('NazaControl · Saldos calculados pelos lançamentos carregados',18,822,460,6.5,PROJ.mute);page.text((i+1)+' / '+pages.length,539,822,38,6.5,PROJ.mute);
+    page.text('NazaController · Saldos calculados pelos lançamentos carregados',18,822,460,6.5,PROJ.mute);page.text((i+1)+' / '+pages.length,539,822,38,6.5,PROJ.mute);
   });return pages;
 }
 
