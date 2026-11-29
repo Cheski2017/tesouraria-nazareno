@@ -1034,6 +1034,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
 </style>
 <style id="nazacontrol-detailed-style">.monthly-formats{border:0;padding:0;margin:0;min-width:0}.monthly-formats legend{padding:0;margin-bottom:12px;font-size:.875rem;font-weight:650;color:var(--ink)}.monthly-format-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.monthly-format-options label{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--card-border);border-radius:10px;cursor:pointer}.monthly-format-options label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}.monthly-format-options input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin:2px 0 0}.monthly-format-options strong{display:block;font-size:.875rem;color:var(--ink)}.monthly-format-options small{display:block;font-size:.8125rem;color:var(--ink-soft);line-height:1.5;margin-top:6px}@media(max-width:600px){.monthly-format-options{grid-template-columns:minmax(0,1fr)}}</style>
 <style id="nazacontrol-compact-style">.monthly-format-options{grid-template-columns:repeat(3,minmax(0,1fr))}.monthly-paper:has(svg[data-layout="compact"]){max-width:1123px}.monthly-paper svg{aspect-ratio:auto}@media(max-width:1100px){.monthly-format-options{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.monthly-format-options{grid-template-columns:minmax(0,1fr)}}</style>
+<style id="nazacontrol-ledger-style">.monthly-format-options{grid-template-columns:repeat(2,minmax(0,1fr))}.ledger-settings[hidden]{display:none}.ledger-settings{padding:18px;border:1px solid var(--card-border);background:var(--page-bg);border-radius:10px;display:flex;flex-direction:column;gap:12px}.ledger-settings>strong{font-size:.9375rem;color:var(--ink)}.ledger-settings p{font-size:.875rem;color:var(--ink-soft);margin:0;line-height:1.6}.ledger-opening-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.ledger-opening-grid label{font-size:.8125rem;color:var(--ink-soft);display:flex;flex-direction:column;gap:7px}.ledger-opening-grid input,.ledger-opening-grid select{min-width:0;width:100%;min-height:44px;padding:10px;border:1px solid var(--card-border);border-radius:8px;background-color:var(--card-bg);color:var(--ink);font:inherit;font-size:.875rem}.ledger-opening-grid select{padding-right:30px}.ledger-opening-grid input[readonly]{background:var(--page-bg)}#ledger-opening-total{font-size:.875rem;color:var(--ink)}.ledger-opening-actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.ledger-opening-actions span{font-size:.8125rem;color:var(--ink-soft);flex:1;min-width:160px}#monthly-status{padding:8px 0}@media(max-width:680px){.ledger-opening-grid{grid-template-columns:minmax(0,1fr)}.monthly-format-options{grid-template-columns:minmax(0,1fr)}}</style>
 </head>
 <body>
 
@@ -1314,11 +1315,11 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
 
 
       <section class="section" id="sec-demonstrativo">
-        <div class="monthly-intro"><div><span class="projection-kicker">PARA O MURAL DA IGREJA</span><h2>Demonstrativo mensal, pronto para imprimir.</h2><p>Escolha os meses e gere o extrato compacto na horizontal, com os lançamentos completos e melhor aproveitamento do papel. Cada mês começa em uma nova página.</p></div><span class="projection-tag" id="monthly-paper-format">Papel A4 · horizontal</span></div>
+        <div class="monthly-intro"><div><span class="projection-kicker">PARA O MURAL DA IGREJA</span><h2>Demonstrativo mensal, pronto para imprimir.</h2><p>Escolha os meses e gere o fechamento no modelo da planilha: Banco e Dinheiro lado a lado, com cada lançamento e o saldo de cada conta.</p></div><span class="projection-tag" id="monthly-paper-format">Papel A4 · retrato</span></div>
         <div class="card monthly-controls"><div class="card-head"><span class="card-title">Quais meses você quer imprimir?</span></div>
           <div class="monthly-select-row"><label for="monthly-year">Ano</label><select id="monthly-year"></select><button type="button" class="monthly-secondary" id="monthly-select-all">Selecionar todos do ano</button><button type="button" class="monthly-secondary" id="monthly-clear">Limpar seleção</button></div>
           <div class="monthly-months" id="monthly-months" role="group" aria-label="Meses do demonstrativo"></div>
-          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="compact" checked><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
+          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="ledger" checked><span><strong>Modelo Banco e Dinheiro</strong><small>Como a planilha de fechamento: contas lado a lado e saldo por lançamento.</small></span></label><label><input type="radio" name="monthly-format" value="compact"><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div id="monthly-ledger-settings" class="ledger-settings" hidden><strong>Saldos anteriores por conta</strong><p>Informe o saldo anterior no Banco. O saldo em Dinheiro é a diferença para o total anterior cadastrado no NazaControl.</p><div class="ledger-opening-grid"><label>Mês de referência<select id="ledger-balance-month"></select></label><label>Saldo anterior no Banco<input id="ledger-opening-bank" type="text" inputmode="decimal" placeholder="Ex.: 1.234,56"></label><label>Saldo anterior em Dinheiro<input id="ledger-opening-cash" type="text" readonly value="—"></label></div><div id="ledger-opening-total"></div><div class="ledger-opening-actions"><button id="ledger-save-opening" class="monthly-secondary" type="button">Guardar saldos</button><span id="ledger-opening-info" role="status"></span></div></div><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
           <div class="monthly-actions"><span id="monthly-count" aria-live="polite"></span><button type="button" class="projection-primary" id="monthly-export">Baixar PDF A4</button></div>
           <div id="monthly-status" role="status" aria-live="polite"></div>
         </div>
@@ -2970,8 +2971,174 @@ function monthlyBuildCompact(month,options={}){
   return best.pages;
 }
 
+/* ============ MODELO BANCO / DINHEIRO — REFERÊNCIA DE FECHAMENTO ============ */
+const LEDGER_OPENING_KEY='tesouraria-saldos-contas-v1';
+function monthlyLedgerAccount(value){
+  const text=String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  return text==='banco'?'bank':['dinheiro','caixa','fisico','dinheiro fisico'].includes(text)?'cash':null;
+}
+function monthlyLedgerRecords(month){
+  const groups={bank:[],cash:[],unknown:[]};
+  (DATA.transacoes||[]).forEach((t,index)=>{if(t.mesAno!==month)return;const account=monthlyLedgerAccount(t.conta);const row={index,date:String(t.data||'—'),description:String(t.descricao||'Sem descrição'),income:projNumber(t.entrada),expense:projNumber(t.saida)};groups[account||'unknown'].push(row);});
+  ['bank','cash','unknown'].forEach(key=>groups[key].sort((a,b)=>parseDataBR(a.date)-parseDataBR(b.date)||a.index-b.index));return groups;
+}
+function monthlyLedgerSaved(){try{const data=JSON.parse(localStorage.getItem(LEDGER_OPENING_KEY));return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}catch(e){return {};}}
+function monthlyLedgerOpening(month){
+  const saved=monthlyLedgerSaved(),opening=monthlyModel(month).opening;
+  const anchors=Object.keys(saved).filter(m=>monthlyMonths().includes(m)&&mesNum(m)<=mesNum(month)).sort((a,b)=>mesNum(b)-mesNum(a));
+  for(const anchor of anchors){
+    const config=saved[anchor];if(!Number.isFinite(config.bank)||!Number.isFinite(config.total)||Math.abs(config.total-monthlyModel(anchor).opening)>.01)continue;
+    let bank=config.bank,cash=config.total-config.bank,valid=true;
+    (DATA.transacoes||[]).forEach(t=>{if(!monthlyMonths().includes(t.mesAno)||mesNum(t.mesAno)<mesNum(anchor)||mesNum(t.mesAno)>=mesNum(month))return;const account=monthlyLedgerAccount(t.conta),net=projNumber(t.entrada)-projNumber(t.saida);if(!account){if(net!==0)valid=false;return;}if(account==='bank')bank+=net;else cash+=net;});
+    if(valid&&Math.abs(bank+cash-opening)<.01)return {bank,cash,anchor};
+  }
+  return null;
+}
+function monthlyLedgerProblem(month){
+  const data=monthlyLedgerRecords(month),opening=monthlyLedgerOpening(month),model=monthlyModel(month);
+  if(data.unknown.length)return mesLabelLongo(month)+': '+data.unknown.length+' lançamento(s) sem conta Banco ou Dinheiro identificada. Confira a conta desses lançamentos.';
+  const all=[...data.bank,...data.cash],rec=all.reduce((sum,r)=>sum+r.income,0),des=all.reduce((sum,r)=>sum+r.expense,0);
+  if(Math.abs(rec-model.receipts)>.01||Math.abs(des-model.expenses)>.01)return mesLabelLongo(month)+': os lançamentos individuais diferem dos totais carregados. Confira os dados antes de gerar o extrato com saldos.';
+  if(!opening)return 'Informe o saldo anterior no Banco para '+mesLabelLongo(month)+'. O saldo em Dinheiro será calculado a partir do total anterior cadastrado.';
+  return '';
+}
+function monthlyLedgerNumber(value){
+  let text=String(value||'').trim().replace(/R\$/gi,'').replace(/\s/g,'');if(!text)return null;
+  if(text.includes(','))text=text.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(text))text=text.replace(/\./g,'');
+  return /^-?\d+(\.\d{1,2})?$/.test(text)&&Number.isFinite(Number(text))?Number(text):null;
+}
+function monthlyLedgerSettings(){
+  const panel=document.getElementById('monthly-ledger-settings'),format=document.querySelector('input[name="monthly-format"]:checked')?.value;
+  panel.hidden=format!=='ledger';if(panel.hidden)return;
+  const select=document.getElementById('ledger-balance-month'),previous=select.value;
+  const months=monthlyMonths().filter(m=>monthlySelected.includes(m));
+  select.innerHTML=months.map(m=>`<option value="${m}">${projEscape(mesLabelLongo(m))}</option>`).join('');
+  select.value=months.includes(previous)?previous:months.find(m=>!monthlyLedgerOpening(m))||months[0]||'';
+  monthlyLedgerFillOpening();
+}
+function monthlyLedgerFillOpening(){
+  const month=document.getElementById('ledger-balance-month').value,input=document.getElementById('ledger-opening-bank');
+  const opening=month?monthlyLedgerOpening(month):null;
+  input.value=opening?opening.bank.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+  input.disabled=!month;document.getElementById('ledger-save-opening').disabled=!month;
+  document.getElementById('ledger-opening-total').textContent=month?'Saldo anterior total no NazaControl: '+projMoney(monthlyModel(month).opening):'Selecione um mês para configurar os saldos.';
+  monthlyLedgerCashPreview();
+  document.getElementById('ledger-opening-info').textContent=opening?'Saldos calculados a partir da configuração de '+mesLabelLongo(opening.anchor)+'.':'Preencha uma vez. Os meses seguintes serão calculados pelos lançamentos de cada conta.';
+}
+function monthlyLedgerCashPreview(){
+  const month=document.getElementById('ledger-balance-month').value,bank=monthlyLedgerNumber(document.getElementById('ledger-opening-bank').value);
+  document.getElementById('ledger-opening-cash').value=month&&bank!==null?projMoney(monthlyModel(month).opening-bank):'—';
+}
+document.getElementById('ledger-balance-month').addEventListener('change',monthlyLedgerFillOpening);
+document.getElementById('ledger-opening-bank').addEventListener('input',monthlyLedgerCashPreview);
+document.getElementById('ledger-save-opening').addEventListener('click',()=>{
+  const month=document.getElementById('ledger-balance-month').value,bank=monthlyLedgerNumber(document.getElementById('ledger-opening-bank').value);
+  if(!month||bank===null){document.getElementById('ledger-opening-info').textContent='Informe um valor válido para o saldo anterior no Banco.';return;}
+  const saved=monthlyLedgerSaved();saved[month]={bank,total:monthlyModel(month).opening};
+  try{localStorage.setItem(LEDGER_OPENING_KEY,JSON.stringify(saved));monthlyRenderPreview();document.getElementById('ledger-opening-info').textContent='Saldos guardados neste navegador e aplicados à prévia.';}catch(e){document.getElementById('ledger-opening-info').textContent='Não foi possível guardar os saldos neste navegador. Tente novamente.';}
+});
+function monthlyLedgerPlan(month,font){
+  const groups=monthlyLedgerRecords(month),opening=monthlyLedgerOpening(month);
+  const width=595.2756,margin=18,gap=6,panel=(width-2*margin-gap)/2;
+  const dateWidth=34,valueWidths=[35,35,47],descriptionWidth=panel-dateWidth-valueWidths.reduce((s,n)=>s+n,0)-6;
+  const lineHeight=font+1.8;
+  const prepared={bank:[],cash:[]};
+  ['bank','cash'].forEach(account=>{
+    let balance=opening?opening[account]:null;
+    groups[account].forEach(row=>{if(balance!==null)balance+=row.income-row.expense;prepared[account].push({...row,balance,lines:monthlyDetailWrap(row.description,descriptionWidth-3,font)});});
+  });
+  const rows=[];for(let i=0;i<Math.max(prepared.bank.length,prepared.cash.length);i++){
+    const bank=prepared.bank[i]||null,cash=prepared.cash[i]||null;
+    rows.push({bank,cash,height:Math.max(1,bank?.lines.length||0,cash?.lines.length||0)*lineHeight+1.2});
+  }
+  return {groups,opening,prepared,rows,font,lineHeight,width,margin,gap,panel,dateWidth,valueWidths,descriptionWidth};
+}
+function monthlyBuildLedger(month,options={}){
+  if(monthlyLedgerRecords(month).unknown.length)return [];
+  const model=monthlyModel(month),note=String(options.note||'').trim();
+  const noteLines=note?monthlyDetailWrap('Observação: '+note,559,8):[];
+  const extraNoteSpace=Math.max(0,noteLines.length-2)*9;
+  const bottom=(options.signatures?705:734)-extraNoteSpace,top=128;
+  let plan;
+  for(const font of [7.5,7,6.5,6,5.5]){plan=monthlyLedgerPlan(month,font);if(plan.rows.reduce((s,r)=>s+r.height,0)+20<=bottom-top)break;}
+  const pages=[];let s,y,index=0;
+  const carried={bank:plan.opening?.bank??null,cash:plan.opening?.cash??null};
+  const numeric=(value,left,at,w,color=PROJ.navy,bold=false,size=plan.font)=>{
+    const text=value===null?'—':value.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const fitted=Math.min(size,(w-3)/(monthlyAmountWidth(text,1)||1));
+    s.text(text,left+w-2-monthlyAmountWidth(text,fitted),at,w,fitted,color,bold);
+  };
+  const newPage=()=>{
+    const items=[];s={width:595.2756,height:841.8898,scale:1,title:'Fechamento Banco e Dinheiro — '+model.label,month,items,ledgerMode:true,ledgerFont:plan.font,transactionParts:[]};
+    s.rect=(x,y,w,h,fill)=>items.push({type:'rect',x,y,w,h,rx:0,fill});
+    s.text=(text,x,y,w,size=plan.font,color=PROJ.navy,bold=false)=>items.push({type:'text',text:String(text),x,y,w,h:size*1.25,size,color,bold});
+    pages.push(s);s.rect(0,0,s.width,s.height,'#FFFFFF');
+    s.text('Igreja Evangélica Nazareno Guarapuava',18,28,559,12,PROJ.navy,true);
+    s.text('Rua Domingos Caetano do Amaral, 2065 · Batel · Guarapuava-PR',18,46,559,8,PROJ.mute);
+    s.text('DEMONSTRATIVO FINANCEIRO · '+model.label.toLocaleUpperCase('pt-BR'),18,62,559,9,PROJ.navy,true);
+    ['bank','cash'].forEach((account,i)=>{
+      const left=plan.margin+i*(plan.panel+plan.gap),blue=i?'#1547C4':'#4A80D9';
+      s.rect(left,81,plan.panel,18,blue);s.text(account==='bank'?'BANCO':'DINHEIRO',left+5,85,plan.panel-10,10,'#FFFFFF',true);
+      s.rect(left,99,plan.panel,15,blue);
+      s.text('VALORES EM R$',left+plan.panel-70,86,65,6,'#FFFFFF');
+      let col=left;const headers=[['DATA',plan.dateWidth],['DESCRIÇÃO',plan.descriptionWidth+6],['ENTRADA',35],['SAÍDA',35],['SALDO',47]];
+      headers.forEach(([label,w])=>{s.text(label,col+1,103,w,5.6,'#FFFFFF',true);col+=w;});
+      s.rect(left,114,plan.panel,12,'#CBD2DB');s.text(pages.length===1?'SALDO ANTERIOR':'SALDO TRANSPORTADO',left+plan.dateWidth+1,117,plan.descriptionWidth+6,6,PROJ.navy,true);numeric(carried[account],left+plan.panel-47,117,47,PROJ.navy,true,6.5);
+    });y=128;
+  };
+  newPage();
+  const drawRow=(row,rowIndex,height)=>{
+    ['bank','cash'].forEach((account,i)=>{
+      const left=plan.margin+i*(plan.panel+plan.gap),record=row[account],fill=rowIndex%2?'#EEF3FA':'#FFFFFF';
+      s.rect(left,y-1,plan.panel,height,fill);
+      if(record){
+        s.text(record.date,left+1,y,plan.dateWidth,Math.min(plan.font,6.5),PROJ.navy);
+        record.lines.forEach((line,lineIndex)=>s.text(line,left+plan.dateWidth+1,y+lineIndex*plan.lineHeight,plan.descriptionWidth,plan.font,PROJ.navy,true));
+        let column=left+plan.dateWidth+plan.descriptionWidth+6;
+        if(record.income!==0)numeric(record.income,column,y,35,'#2466B2');column+=35;
+        if(record.expense!==0)numeric(record.expense,column,y,35,'#B52A35');column+=35;
+        numeric(record.balance,column,y,47,PROJ.navy,true);carried[account]=record.balance;
+        s.transactionParts.push({sourceIndex:record.index,account,part:record.part||0,income:record.income,expense:record.expense,balance:record.balance});
+      }else numeric(carried[account],left+plan.panel-47,y,47,PROJ.mute);
+    });y+=height;
+  };
+  for(const row of plan.rows){
+    if(y+row.height>bottom&&y>128)newPage();
+    // Uma descrição excepcionalmente longa continua em outra página, preservando o valor apenas uma vez.
+    if(row.height>bottom-128){
+      const maxLines=Math.max(1,Math.floor((bottom-128-2)/plan.lineHeight));
+      const maximum=Math.max(row.bank?.lines.length||0,row.cash?.lines.length||0);
+      for(let offset=0;offset<maximum;offset+=maxLines){
+        if(offset)newPage();const part={};
+        ['bank','cash'].forEach(key=>{const record=row[key];part[key]=record&&offset<record.lines.length?{...record,part:offset/maxLines,date:offset?'cont.':record.date,income:offset?0:record.income,expense:offset?0:record.expense,lines:record.lines.slice(offset,offset+maxLines)}:null;});
+        drawRow(part,index,Math.min(maxLines,maximum-offset)*plan.lineHeight+1.2);
+      }
+    }else drawRow(row,index,row.height);
+    index++;
+  }
+  if(!plan.rows.length){s.text('Sem lançamentos no mês.',18,138,559,8,PROJ.mute);y=154;}
+  const totalsHeight=19;
+  if(y+totalsHeight>bottom)newPage();
+  ['bank','cash'].forEach((account,i)=>{
+    const left=plan.margin+i*(plan.panel+plan.gap),rows=plan.groups[account];
+    s.rect(left,y+2,plan.panel,16,'#DDE4EE');s.text('TOTAIS',left+2,y+7,plan.dateWidth+plan.descriptionWidth+4,6.2,PROJ.navy,true);
+    let col=left+plan.dateWidth+plan.descriptionWidth+6;numeric(rows.reduce((sum,r)=>sum+r.income,0),col,y+7,35,'#2466B2',true,6.2);col+=35;numeric(rows.reduce((sum,r)=>sum+r.expense,0),col,y+7,35,'#B52A35',true,6.2);col+=35;numeric(carried[account],col,y+7,47,PROJ.navy,true,6.2);
+  });
+  pages.forEach((page,i)=>{
+    const summaryY=(options.signatures?737:755)-extraNoteSpace;
+    [['TOTAL DE ENTRADAS',model.receipts,'#E5E7EB','#2466B2'],['TOTAL DE SAÍDAS',model.expenses,'#E5E7EB','#B52A35'],['SALDO ATUAL (BANCO + DINHEIRO)',model.closing,'#B9C1CC',PROJ.navy]].forEach((row,n)=>{
+      page.rect(18,summaryY+n*12,559,12,row[2]);page.text(row[0],20,summaryY+n*12+2,440,7,PROJ.navy,n===2);
+      const text=projMoney(row[1]);page.text(text,574-monthlyAmountWidth(text,7.5),summaryY+n*12+2,110,7.5,row[3],true);
+    });
+    let tail=summaryY+39;
+    if(options.signatures){page.rect(40,tail+9,220,.5,PROJ.mute);page.rect(330,tail+9,220,.5,PROJ.mute);page.text('Tesouraria',40,tail+13,220,7,PROJ.mute);page.text('Conferência',330,tail+13,220,7,PROJ.mute);tail+=28;}
+    noteLines.forEach((line,n)=>page.text(line,18,tail+n*9,559,7,PROJ.mute));
+    page.text('NazaControl · Saldos calculados pelos lançamentos carregados',18,822,460,6.5,PROJ.mute);page.text((i+1)+' / '+pages.length,539,822,38,6.5,PROJ.mute);
+  });return pages;
+}
+
 function monthlyBuildPages(months,options={}){
-  const valid=monthlyMonths();return [...new Set(months)].filter(m=>valid.includes(m)).sort((a,b)=>mesNum(a)-mesNum(b)).flatMap(m=>options.format==='compact'?monthlyBuildCompact(m,options):options.format==='detailed'?monthlyBuildDetailed(m,options):monthlyBuildMonth(m,options));
+  const valid=monthlyMonths();return [...new Set(months)].filter(m=>valid.includes(m)).sort((a,b)=>mesNum(a)-mesNum(b)).flatMap(m=>options.format==='ledger'?monthlyBuildLedger(m,options):options.format==='compact'?monthlyBuildCompact(m,options):options.format==='detailed'?monthlyBuildDetailed(m,options):monthlyBuildMonth(m,options));
 }
 function monthlySvg(scene){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" data-layout="${scene.compactColumns?'compact':'portrait'}" role="img" aria-label="${projEscape(scene.title)}"><title>${projEscape(scene.title)}</title>${scene.items.map(it=>it.type==='rect'?`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`:`<text x="${it.x}" y="${it.y}" font-family="Arial, sans-serif" font-size="${it.size}" font-weight="${it.bold?'700':'400'}" fill="${it.color}" dominant-baseline="hanging">${projEscape(it.text)}</text>`).join('')}</svg>`;
@@ -2979,15 +3146,18 @@ function monthlySvg(scene){
 function monthlyRenderPreview(){
   const note=document.getElementById('monthly-note').value;
   const signatures=document.getElementById('monthly-signatures').checked;
-  const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'compact';
+  const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'ledger';
+  monthlyLedgerSettings();
   monthlyPages=monthlyBuildPages(monthlySelected,{note,signatures,format});
   document.getElementById('monthly-paper-format').textContent=format==='compact'?'Papel A4 · horizontal':'Papel A4 · retrato';
-  document.getElementById('monthly-format-help').textContent=format==='compact'?(monthlyPages.length>new Set(monthlyPages.map(p=>p.month)).size?'O volume destes meses exige continuação para manter todos os lançamentos legíveis.':'Extrato em A4 horizontal, com colunas e subtotais junto às categorias para economizar papel.'):format==='detailed'?'Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.':'Valores consolidados por categoria, com receitas, despesas e saldos.';
+  document.getElementById('monthly-format-help').textContent=format==='ledger'?'Banco e Dinheiro lado a lado, em ordem de data, com entradas, saídas e saldo após cada lançamento.':format==='compact'?(monthlyPages.length>new Set(monthlyPages.map(p=>p.month)).size?'O volume destes meses exige continuação para manter todos os lançamentos legíveis.':'Extrato em A4 horizontal, com colunas e subtotais junto às categorias para economizar papel.'):format==='detailed'?'Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.':'Valores consolidados por categoria, com receitas, despesas e saldos.';
   const months=new Set(monthlyPages.map(p=>p.month)).size;
   document.getElementById('monthly-count').textContent=months+' '+(months===1?'mês selecionado':'meses selecionados')+' · '+monthlyPages.length+' '+(monthlyPages.length===1?'página A4':'páginas A4');
   document.getElementById('monthly-export').disabled=!monthlyPages.length;
   document.getElementById('monthly-preview').innerHTML=monthlyPages.length?monthlyPages.map((p,i)=>`<figure class="monthly-paper"><figcaption>${projEscape(mesLabelLongo(p.month))} · página ${i+1} do arquivo</figcaption><div>${monthlySvg(p)}</div></figure>`).join(''):'<div class="monthly-empty">Selecione um ou mais meses acima para visualizar o demonstrativo.</div>';
-  document.getElementById('monthly-status').textContent='';
+  const ledgerProblem=format==='ledger'?monthlySelected.map(monthlyLedgerProblem).find(Boolean):'';
+  document.getElementById('monthly-status').textContent=ledgerProblem||'';
+  if(ledgerProblem)document.getElementById('monthly-export').disabled=true;
 }
 function monthlyRenderMonths(){
   const months=monthlyMonths().filter(m=>m.split('/')[1]===monthlyYear);
@@ -3013,8 +3183,9 @@ document.getElementById('monthly-export').addEventListener('click',()=>{
   const status=document.getElementById('monthly-status');
   try{
     const months=[...new Set(monthlyPages.map(p=>p.month))];
-    const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'compact';
-    const suffix=format==='compact'?'_Compacto_Horizontal':format==='detailed'?'_Detalhado':'_Resumido';
+    const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'ledger';
+    if(format==='ledger'&&monthlySelected.some(m=>monthlyLedgerProblem(m))){status.textContent='Confira os saldos e os dados do modelo Banco e Dinheiro antes de exportar.';return;}
+    const suffix=format==='ledger'?'_Banco_Dinheiro':format==='compact'?'_Compacto_Horizontal':format==='detailed'?'_Detalhado':'_Resumido';
     const name=(months.length===1?'Demonstrativo_'+months[0].replace('/','_'):'Demonstrativos_'+monthlyYear+'_'+months.length+'_meses')+suffix;
     const url=URL.createObjectURL(new Blob([projPdfBytes(monthlyPages)],{type:'application/pdf'}));
     const link=document.createElement('a');link.href=url;link.download=name+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
