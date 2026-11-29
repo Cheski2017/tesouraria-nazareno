@@ -1033,6 +1033,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
 
 </style>
 <style id="nazacontrol-detailed-style">.monthly-formats{border:0;padding:0;margin:0;min-width:0}.monthly-formats legend{padding:0;margin-bottom:12px;font-size:.875rem;font-weight:650;color:var(--ink)}.monthly-format-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.monthly-format-options label{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--card-border);border-radius:10px;cursor:pointer}.monthly-format-options label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}.monthly-format-options input{width:18px;height:18px;accent-color:var(--accent);flex-shrink:0;margin:2px 0 0}.monthly-format-options strong{display:block;font-size:.875rem;color:var(--ink)}.monthly-format-options small{display:block;font-size:.8125rem;color:var(--ink-soft);line-height:1.5;margin-top:6px}@media(max-width:600px){.monthly-format-options{grid-template-columns:minmax(0,1fr)}}</style>
+<style id="nazacontrol-compact-style">.monthly-format-options{grid-template-columns:repeat(3,minmax(0,1fr))}.monthly-paper:has(svg[data-layout="compact"]){max-width:1123px}.monthly-paper svg{aspect-ratio:auto}@media(max-width:1100px){.monthly-format-options{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.monthly-format-options{grid-template-columns:minmax(0,1fr)}}</style>
 </head>
 <body>
 
@@ -1313,11 +1314,11 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
 
 
       <section class="section" id="sec-demonstrativo">
-        <div class="monthly-intro"><div><span class="projection-kicker">PARA O MURAL DA IGREJA</span><h2>Demonstrativo mensal, pronto para imprimir.</h2><p>Escolha os meses e gere a versão detalhada com todos os lançamentos ou o resumo por categoria. Cada mês começa em uma nova página.</p></div><span class="projection-tag">Papel A4 · retrato</span></div>
+        <div class="monthly-intro"><div><span class="projection-kicker">PARA O MURAL DA IGREJA</span><h2>Demonstrativo mensal, pronto para imprimir.</h2><p>Escolha os meses e gere o extrato compacto na horizontal, com os lançamentos completos e melhor aproveitamento do papel. Cada mês começa em uma nova página.</p></div><span class="projection-tag" id="monthly-paper-format">Papel A4 · horizontal</span></div>
         <div class="card monthly-controls"><div class="card-head"><span class="card-title">Quais meses você quer imprimir?</span></div>
           <div class="monthly-select-row"><label for="monthly-year">Ano</label><select id="monthly-year"></select><button type="button" class="monthly-secondary" id="monthly-select-all">Selecionar todos do ano</button><button type="button" class="monthly-secondary" id="monthly-clear">Limpar seleção</button></div>
           <div class="monthly-months" id="monthly-months" role="group" aria-label="Meses do demonstrativo"></div>
-          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="detailed" checked><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox" checked>Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
+          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="compact" checked><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
           <div class="monthly-actions"><span id="monthly-count" aria-live="polite"></span><button type="button" class="projection-primary" id="monthly-export">Baixar PDF A4</button></div>
           <div id="monthly-status" role="status" aria-live="polite"></div>
         </div>
@@ -2850,18 +2851,138 @@ function monthlyBuildDetailed(month,options={}){
 }
 document.querySelectorAll('input[name="monthly-format"]').forEach(input=>input.addEventListener('change',monthlyRenderPreview));
 
+/* ============ EXTRATO COMPACTO — A4 HORIZONTAL ============ */
+const MONTHLY_LANDSCAPE={width:841.8898,height:595.2756,scale:1};
+function monthlyCompactDate(date,month){
+  const match=String(date).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return match&&match[3]===month.split('/')[1]?match[1]+'/'+match[2]:String(date);
+}
+function monthlyCompactLayout(month,options,columns,font,targetHeight=null){
+  const model=monthlyModel(month),entries=monthlyDetailEntries(month),pages=[];
+  const margin=24,gap=12,width=MONTHLY_LANDSCAPE.width-2*margin;
+  const panel=(width-gap*(columns-1))/columns,inner=panel-12;
+  const lineHeight=font+1;
+  const dateWidth=28,accountWidth=columns===2?46:36,valueWidth=columns===2?68:55;
+  const descWidth=inner-dateWidth-accountWidth-valueWidth-12;
+  const note=String(options.note||'').trim(),noteLines=note?monthlyDetailWrap('Observação: '+note,width,8):[];
+  const noteHeight=noteLines.length*10+(note?5:0),signatureHeight=options.signatures?33:0;
+  const top=116,availableBottom=555-noteHeight-signatureHeight-10;
+  const bottom=Math.min(availableBottom,top+(targetHeight??availableBottom-top));
+  let scene,column=0,y=top;
+  const money=(value,right,at,size=font,bold=false,maxWidth=valueWidth)=>monthlyAmount(scene,value,right,at,size,bold,maxWidth);
+  const x=()=>margin+column*(panel+gap);
+  const track=()=>{scene.columnUsed[column]=Math.max(scene.columnUsed[column]||0,y-top);};
+  const textLines=(lines,left,at,w,size=font,bold=false,color=PROJ.navy)=>lines.forEach((line,i)=>scene.text(line,left,at+i*lineHeight,w,size,color,bold));
+  const newPage=()=>{
+    const items=[];
+    scene={...MONTHLY_LANDSCAPE,title:'Extrato mensal compacto — '+model.label,month,items,transactionParts:[],columnUsed:Array(columns).fill(0),compactFont:font,compactColumns:columns};
+    scene.rect=(left,at,w,h,fill)=>items.push({type:'rect',x:left,y:at,w,h,rx:0,fill});
+    scene.text=(text,left,at,w,size=font,color=PROJ.navy,bold=false)=>items.push({type:'text',text:String(text),x:left,y:at,w,h:size*1.25,size,color,bold});
+    pages.push(scene);column=0;y=top;
+    scene.rect(0,0,scene.width,scene.height,'#FFFFFF');scene.rect(margin,16,width,2,PROJ.navy);
+    scene.text('NAZACONTROL  /  TESOURARIA',margin,24,450,7.5,PROJ.mute,true);
+    scene.text('Igreja Evangélica Nazareno de Guarapuava',margin,38,500,13,PROJ.navy,true);
+    scene.text('DEMONSTRATIVO FINANCEIRO DETALHADO',margin,57,500,8,PROJ.mute,true);
+    const monthSize=projFit(model.label,19,285);scene.text(model.label,scene.width-margin-285,36,285,monthSize,PROJ.navy,true);
+    [['Saldo anterior',model.opening],['Receitas',model.receipts],['Despesas',model.expenses],['Resultado do mês',model.result],['Saldo final',model.closing]].forEach((entry,i)=>{
+      const w=(width-4*9)/5,left=margin+i*(w+9);
+      scene.rect(left,76,w,29,i===4?'#E8F2ED':'#F0F4F7');scene.text(entry[0],left+7,80,w-14,7.5,PROJ.mute,true);
+      money(entry[1],left+w-7,91,10.5,true,w-14);
+    });
+    for(let i=1;i<columns;i++)scene.rect(margin+i*panel+(i-.5)*gap,top,0.5,availableBottom-top,'#D9E2EB');
+  };
+  const advance=()=>{track();column++;if(column>=columns)newPage();else y=top;};
+  const startSection=(name,total,continued=false)=>{
+    scene.rect(x(),y-2,panel,14,'#DDE8F1');scene.text(name.toLocaleUpperCase('pt-BR')+(continued?' · CONT.':''),x()+6,y,inner-valueWidth-5,font,PROJ.navy,true);money(total,x()+panel-6,y,font,true,valueWidth+12);y+=17;
+    scene.text('DATA',x()+6,y,dateWidth,font-1,PROJ.mute,true);
+    scene.text('DESCRIÇÃO',x()+6+dateWidth+4,y,descWidth,font-1,PROJ.mute,true);
+    scene.text('CONTA',x()+6+dateWidth+descWidth+8,y,accountWidth,font-1,PROJ.mute,true);
+    scene.text('VALOR',x()+panel-valueWidth,y,valueWidth-6,font-1,PROJ.mute,true);y+=lineHeight+2;
+  };
+  const categoryLines=name=>monthlyDetailWrap(name,inner-valueWidth-8,font);
+  const startCategory=(category,total,continued=false)=>{
+    const lines=categoryLines(category+(continued?' · cont.':'')),h=lines.length*lineHeight+2;
+    scene.rect(x(),y-1,panel,h,'#F0F4F8');textLines(lines,x()+6,y,inner-valueWidth-8,font,true);money(total,x()+panel-6,y,font,true);y+=h+1;
+  };
+  const section=(name,rows)=>{
+    const total=rows.reduce((sum,row)=>sum+row.value,0);
+    if(y+58>bottom)advance();startSection(name,total);
+    if(!rows.length){scene.text('Sem lançamentos no mês.',x()+6,y,inner,font,PROJ.mute);y+=lineHeight+9;track();return total;}
+    const groups=new Map();rows.forEach(row=>{if(!groups.has(row.category))groups.set(row.category,[]);groups.get(row.category).push(row);});
+    const ordered=[...groups.entries()].sort((a,b)=>b[1].reduce((sum,row)=>sum+row.value,0)-a[1].reduce((sum,row)=>sum+row.value,0)||a[0].localeCompare(b[0],'pt-BR'));
+    ordered.forEach(([category,records])=>{
+      const subtotal=records.reduce((sum,row)=>sum+row.value,0),head=categoryLines(category).length*lineHeight+6;
+      if(y+head+lineHeight+3>bottom){advance();startSection(name,total,true);}
+      startCategory(category,subtotal);
+      records.forEach(row=>{
+        const desc=monthlyDetailWrap(row.description,descWidth,font),account=monthlyDetailWrap(row.account,accountWidth,font-.35),dates=monthlyDetailWrap(monthlyCompactDate(row.date,month),dateWidth,font-.35);
+        const lines=Math.max(desc.length,account.length,dates.length);let offset=0,partNumber=0;
+        while(offset<lines){
+          let capacity=Math.floor((bottom-y-2)/lineHeight);
+          if(capacity<1){advance();startSection(name,total,true);startCategory(category,subtotal,true);capacity=Math.max(1,Math.floor((bottom-y-2)/lineHeight));}
+          const count=Math.min(lines-offset,capacity),height=count*lineHeight+1.5;
+          const left=x()+6;
+          const datePart=dates.slice(offset,offset+count);
+          if(datePart.length)textLines(datePart,left,y,dateWidth,font-.35);
+          else if(partNumber>0)scene.text('cont.',left,y,dateWidth,font-.35,PROJ.mute);
+          textLines(desc.slice(offset,offset+count),left+dateWidth+4,y,descWidth);
+          textLines(account.slice(offset,offset+count),left+dateWidth+descWidth+8,y,accountWidth,font-.35);
+          if(partNumber===0)money(row.value,x()+panel-6,y,font,false);else scene.text('—',x()+panel-12,y,8,font,PROJ.mute);
+          scene.transactionParts.push({sourceIndex:row.sourceIndex,direction:row.direction,part:partNumber,amount:partNumber===0?row.value:null});
+          scene.rect(x(),y+height-.5,panel,.3,'#E0E6ED');y+=height;offset+=count;partNumber++;track();
+        }
+      });y+=3;track();
+    });y+=4;track();return total;
+  };
+  const noteParagraph=text=>{
+    const lines=monthlyDetailWrap(text,inner,font);
+    lines.forEach(line=>{if(y+lineHeight+3>bottom)advance();scene.text(line,x()+6,y,inner,font,PROJ.navy);y+=lineHeight;track();});y+=5;
+  };
+  newPage();
+  const rec=section('Receitas',entries.receipts),des=section('Despesas',entries.expenses);
+  if(entries.zero.length)section('Sem valor',entries.zero);
+  if(Math.abs(model.receipts-rec)>.005)noteParagraph('Receitas: diferença a conciliar entre o detalhamento e o total registrado de '+projMoney(model.receipts-rec)+'.');
+  if(Math.abs(model.expenses-des)>.005)noteParagraph('Despesas: diferença a conciliar entre o detalhamento e o total registrado de '+projMoney(model.expenses-des)+'.');
+  track();
+  pages.forEach((page,i)=>{
+    let tail=availableBottom+8;
+    noteLines.forEach((line,n)=>page.text(line,margin,tail+n*10,width,8,PROJ.navy));tail+=noteHeight;
+    if(options.signatures){page.rect(margin+40,tail+13,260,.5,PROJ.mute);page.rect(page.width-margin-300,tail+13,260,.5,PROJ.mute);page.text('Tesouraria',margin+40,tail+19,260,8,PROJ.mute);page.text('Responsável pela conferência',page.width-margin-300,tail+19,260,8,PROJ.mute);}
+    page.rect(margin,565,width,.5,'#D5DEE7');page.text('Fonte: lançamentos do NazaControl · Valores em reais · Subtotais junto às categorias',margin,573,width-100,7.5,PROJ.mute);page.text('Página '+(i+1)+' de '+pages.length,page.width-margin-89,573,89,7.5,PROJ.mute);
+  });return pages;
+}
+function monthlyBuildCompact(month,options={}){
+  const candidates=[[2,9.5],[2,9],[3,9],[2,8.5],[3,8.5],[2,8],[3,8],[2,7.5],[3,7.5],[3,7]];
+  let best=null;
+  for(const [columns,font] of candidates){
+    const pages=monthlyCompactLayout(month,options,columns,font);
+    if(!best||pages.length<best.pages.length||(pages.length===best.pages.length&&font>best.font))best={pages,columns,font};
+    if(pages.length===1){best={pages,columns,font};break;}
+  }
+  if(best.pages.length===1){
+    const totalHeight=best.pages[0].columnUsed.reduce((sum,h)=>sum+h,0);
+    const average=Math.max(150,totalHeight/best.columns+20);
+    for(let height=average;height<450;height+=16){
+      const balanced=monthlyCompactLayout(month,options,best.columns,best.font,height);
+      if(balanced.length===1){best.pages=balanced;break;}
+    }
+  }
+  return best.pages;
+}
+
 function monthlyBuildPages(months,options={}){
-  const valid=monthlyMonths();return [...new Set(months)].filter(m=>valid.includes(m)).sort((a,b)=>mesNum(a)-mesNum(b)).flatMap(m=>options.format==='detailed'?monthlyBuildDetailed(m,options):monthlyBuildMonth(m,options));
+  const valid=monthlyMonths();return [...new Set(months)].filter(m=>valid.includes(m)).sort((a,b)=>mesNum(a)-mesNum(b)).flatMap(m=>options.format==='compact'?monthlyBuildCompact(m,options):options.format==='detailed'?monthlyBuildDetailed(m,options):monthlyBuildMonth(m,options));
 }
 function monthlySvg(scene){
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" role="img" aria-label="${projEscape(scene.title)}"><title>${projEscape(scene.title)}</title>${scene.items.map(it=>it.type==='rect'?`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`:`<text x="${it.x}" y="${it.y}" font-family="Arial, sans-serif" font-size="${it.size}" font-weight="${it.bold?'700':'400'}" fill="${it.color}" dominant-baseline="hanging">${projEscape(it.text)}</text>`).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" data-layout="${scene.compactColumns?'compact':'portrait'}" role="img" aria-label="${projEscape(scene.title)}"><title>${projEscape(scene.title)}</title>${scene.items.map(it=>it.type==='rect'?`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`:`<text x="${it.x}" y="${it.y}" font-family="Arial, sans-serif" font-size="${it.size}" font-weight="${it.bold?'700':'400'}" fill="${it.color}" dominant-baseline="hanging">${projEscape(it.text)}</text>`).join('')}</svg>`;
 }
 function monthlyRenderPreview(){
   const note=document.getElementById('monthly-note').value;
   const signatures=document.getElementById('monthly-signatures').checked;
-  const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'detailed';
+  const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'compact';
   monthlyPages=monthlyBuildPages(monthlySelected,{note,signatures,format});
-  document.getElementById('monthly-format-help').textContent=format==='detailed'?'Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.':'Valores consolidados por categoria, com receitas, despesas e saldos.';
+  document.getElementById('monthly-paper-format').textContent=format==='compact'?'Papel A4 · horizontal':'Papel A4 · retrato';
+  document.getElementById('monthly-format-help').textContent=format==='compact'?(monthlyPages.length>new Set(monthlyPages.map(p=>p.month)).size?'O volume destes meses exige continuação para manter todos os lançamentos legíveis.':'Extrato em A4 horizontal, com colunas e subtotais junto às categorias para economizar papel.'):format==='detailed'?'Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.':'Valores consolidados por categoria, com receitas, despesas e saldos.';
   const months=new Set(monthlyPages.map(p=>p.month)).size;
   document.getElementById('monthly-count').textContent=months+' '+(months===1?'mês selecionado':'meses selecionados')+' · '+monthlyPages.length+' '+(monthlyPages.length===1?'página A4':'páginas A4');
   document.getElementById('monthly-export').disabled=!monthlyPages.length;
@@ -2892,12 +3013,12 @@ document.getElementById('monthly-export').addEventListener('click',()=>{
   const status=document.getElementById('monthly-status');
   try{
     const months=[...new Set(monthlyPages.map(p=>p.month))];
-    const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'detailed';
-    const suffix=format==='detailed'?'_Detalhado':'_Resumido';
+    const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'compact';
+    const suffix=format==='compact'?'_Compacto_Horizontal':format==='detailed'?'_Detalhado':'_Resumido';
     const name=(months.length===1?'Demonstrativo_'+months[0].replace('/','_'):'Demonstrativos_'+monthlyYear+'_'+months.length+'_meses')+suffix;
     const url=URL.createObjectURL(new Blob([projPdfBytes(monthlyPages)],{type:'application/pdf'}));
     const link=document.createElement('a');link.href=url;link.download=name+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    status.textContent='PDF gerado em A4. Para imprimir, escolha papel A4 e tamanho real (100%).';
+    status.textContent='PDF gerado em A4 '+(format==='compact'?'horizontal':'vertical')+'. Para imprimir, use tamanho real (100%).';
   }catch(e){status.textContent='Não foi possível gerar o PDF. Tente novamente.';console.error('Demonstrativo mensal:',e);}
 });
 
