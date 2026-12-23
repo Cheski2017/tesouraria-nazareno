@@ -1272,7 +1272,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
           <div class="monthly-actions"><span id="monthly-count" aria-live="polite"></span><button type="button" class="projection-primary" id="monthly-export">Baixar PDF A4</button></div>
           <div id="monthly-status" role="status" aria-live="polite"></div>
         </div>
-        <div class="card"><div class="card-head"><span class="card-title">Prévia do documento</span></div><p class="monthly-help">Os meses disponíveis vêm dos dados carregados no NazaController. Ao imprimir o PDF, use papel A4 e tamanho real (100%).</p><div id="monthly-preview" class="monthly-preview"></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">Prévia do documento</span></div><p class="monthly-help">Os meses disponíveis vêm dos dados carregados no NazaController. Nomes de dizimistas e ofertantes não aparecem no documento. Ao imprimir o PDF, use papel A4 e tamanho real (100%).</p><div id="monthly-preview" class="monthly-preview"></div></div>
       </section>
 
       <!-- ===== APRESENTAÇÃO ===== -->
@@ -1742,7 +1742,7 @@ function renderVisaoGeral() {
   buildSaldoTable(document.getElementById('vg-saldo-table'), meses);
 
   const movs = DATA.transacoes.filter(t => meses.includes(t.mesAno)).sort((a,b)=>parseDataBR(b.data)-parseDataBR(a.data)).slice(0,8);
-  document.getElementById('vg-mov-table').innerHTML = movTableHtml(movs);
+  document.getElementById('vg-mov-table').innerHTML = movTableHtml(movs, true);
 }
 
 function buildSaldoTable(tableEl, meses) {
@@ -1765,11 +1765,26 @@ function buildSaldoTable(tableEl, meses) {
 }
 
 function parseDataBR(d) { if (!d || typeof d !== 'string') return 0; const [dd,mm,yy] = d.split('/'); if (!dd || !mm || !yy) return 0; return new Date(+yy,+mm-1,+dd).getTime(); }
-function movTableHtml(list) {
+/* Dízimos, ofertas e doações: em telas e impressos públicos só passam as palavras desta lista,
+   então o nome de quem contribuiu nunca aparece, mesmo que esteja na descrição. */
+const PALAVRAS_PUBLICAS = new Set(('DIZIMO DIZIMOS OFERTA OFERTAS OFERTAPIX PIX DOACAO DOACOES ARRECADACAO CULTO CULTOS CULDO CEIA DOMINGO ' +
+  'ANIVERSARIO CAMPANHA MISSOES PASTELADA CANTINA ENVELOPE DINHEIRO CARTAO CARTOES DEPOSITO TRANSFERENCIA').split(' '));
+const LIGACOES_PUBLICAS = new Set('DE DO DA DOS DAS EM NO NA PARA COM E'.split(' '));
+const semAcentoMaiusculo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+function descricaoPublica(t) {
+  if (t.transferencia || !(t.entrada > 0) || !/DIZIMO|OFERTA|DOACAO/.test(semAcentoMaiusculo(t.categoria))) return t.descricao;
+  const palavras = String(t.descricao || '').normalize('NFC').split(/[^\p{L}]+/u).filter(Boolean);
+  const passa = p => PALAVRAS_PUBLICAS.has(semAcentoMaiusculo(p));
+  const liga = p => LIGACOES_PUBLICAS.has(semAcentoMaiusculo(p));
+  // "de", "da"... só ficam entre duas palavras permitidas ("culto de domingo"), nunca antes de um nome.
+  return palavras.filter((p, i) => passa(p) || (liga(p) && i > 0 && passa(palavras[i - 1]) && i + 1 < palavras.length && passa(palavras[i + 1]))).join(' ') || t.categoria;
+}
+
+function movTableHtml(list, publico) {
   let thead = '<thead><tr><th class="left">Data</th><th class="left">Descrição</th><th class="left">Categoria</th><th>Tipo</th><th>Valor</th></tr></thead>';
   let tbody = '<tbody>' + list.map(t => {
     const isReceita = t.entrada > 0;
-    return `<tr><td class="left">${t.data}</td><td class="left">${projEscape(t.descricao)}</td><td class="left">${projEscape(t.categoria)}</td>
+    return `<tr><td class="left">${t.data}</td><td class="left">${projEscape(publico ? descricaoPublica(t) : t.descricao)}</td><td class="left">${projEscape(t.categoria)}</td>
       <td><span class="pill ${t.transferencia?'':isReceita?'good':'critical'}">${t.transferencia?'Transferência':isReceita?'Receita':'Despesa'}</span></td>
       <td class="${isReceita?'':''}">${isReceita?brl(t.entrada):'-'+brl(t.saida)}</td></tr>`;
   }).join('') + '</tbody>';
@@ -2747,7 +2762,7 @@ function monthlyDetailEntries(month){
   const rows=(DATA.transacoes||[]).map((t,index)=>({t,index})).filter(r=>r.t.mesAno===month&&!r.t.transferencia).sort((a,b)=>{
     const ta=parseDataBR(String(a.t.data||'')),tb=parseDataBR(String(b.t.data||''));return ta-tb||a.index-b.index;
   });
-  const map=(r,value,direction)=>({sourceIndex:r.index,direction,date:String(r.t.data||'—'),description:String(r.t.descricao||'Sem descrição'),account:String(r.t.conta||'Não informada'),category:String(r.t.categoria||'Sem categoria'),value});
+  const map=(r,value,direction)=>({sourceIndex:r.index,direction,date:String(r.t.data||'—'),description:String(descricaoPublica(r.t)||'Sem descrição'),account:String(r.t.conta||'Não informada'),category:String(r.t.categoria||'Sem categoria'),value});
   return {
     receipts:rows.filter(r=>projNumber(r.t.entrada)!==0).map(r=>map(r,projNumber(r.t.entrada),'receita')),
     expenses:rows.filter(r=>projNumber(r.t.saida)!==0).map(r=>map(r,projNumber(r.t.saida),'despesa')),
@@ -2957,7 +2972,7 @@ function monthlyLedgerAccount(value){
 }
 function monthlyLedgerRecords(month){
   const groups={bank:[],cash:[],unknown:[]};
-  (DATA.transacoes||[]).forEach((t,index)=>{if(t.mesAno!==month)return;const account=monthlyLedgerAccount(t.conta);const row={index,date:String(t.data||'—').slice(0,5),description:(t.transferencia?'TRANSF. ':'')+String(t.descricao||'Sem descrição'),transfer:!!t.transferencia,income:projNumber(t.entrada),expense:projNumber(t.saida)};groups[account||'unknown'].push(row);});
+  (DATA.transacoes||[]).forEach((t,index)=>{if(t.mesAno!==month)return;const account=monthlyLedgerAccount(t.conta);const row={index,date:String(t.data||'—').slice(0,5),description:(t.transferencia?'TRANSF. ':'')+String(descricaoPublica(t)||'Sem descrição'),transfer:!!t.transferencia,income:projNumber(t.entrada),expense:projNumber(t.saida)};groups[account||'unknown'].push(row);});
   ['bank','cash','unknown'].forEach(key=>groups[key].sort((a,b)=>parseDataBR(a.date)-parseDataBR(b.date)||a.index-b.index));return groups;
 }
 function monthlyLedgerOpening(month){
