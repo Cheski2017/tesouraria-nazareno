@@ -35,7 +35,7 @@ function Layout({ children }: { children: ReactNode }) {
     <>
       <header className="topo">
         <div className="in">
-          <span className="marca">NazaController</span>
+          <span className="marca"><img src="/icones/icone-192.png" alt="" /><span>Naza<span className="marca-accent">Controller</span></span></span>
           <nav className="nav">
             <NavLink to="/lancamentos">Lançamentos</NavLink>
             <a href="/dashboard.html">Dashboard</a>

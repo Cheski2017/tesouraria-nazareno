@@ -24,7 +24,7 @@ type Props = {
   somenteLeitura: boolean;
   onFechar: () => void;
   /** Recebe a data gravada, ou null quando foi excluído. */
-  onSalvo: (data: string | null) => void;
+  onSalvo: (data: string | null, outro?: boolean) => void;
 };
 
 export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteLeitura, onFechar, onSalvo }: Props) {
@@ -62,13 +62,13 @@ export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteL
     setV({ ...v, tipo, ...(tipo === "transferencia" ? { contaId: idConta("Dinheiro"), contaDestinoId: idConta("Banco") } : {}) });
   };
 
-  const enviar = async (acao: () => Promise<unknown>, msg: string, data: string | null) => {
+  const enviar = async (acao: () => Promise<unknown>, msg: string, data: string | null, outro = false) => {
     setErro("");
     setEnviando(true);
     try {
       await acao();
       toast(msg);
-      onSalvo(data);
+      onSalvo(data, outro);
     } catch (e) {
       setErro((e as Error).message);
       setEnviando(false);
@@ -111,8 +111,10 @@ export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteL
     }
   };
 
-  const salvar = (e: FormEvent) => {
+  const salvar = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (enviando || preparando || somenteLeitura) return;
+    const outro = !l && v.data.startsWith(mes) && (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "outro";
     if (!valor) return setErro("Informe um valor válido, como 150,00.");
     if (!transf && !categoriaId) return setErro("Escolha a categoria.");
     const { tipo, data, descricao, contaId, contaDestinoId } = v;
@@ -121,6 +123,7 @@ export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteL
       () => gravar(body),
       l ? "Lançamento alterado." : `Lançado: ${reais(valor)}.`,
       data,
+      outro,
     );
   };
 
@@ -138,10 +141,10 @@ export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteL
   );
 
   // Se o lançamento novo já foi gravado e só o anexo falhou, a lista precisa mostrar o que entrou.
-  const fechar = () => (!l && idGravado ? onSalvo(v.data) : onFechar());
+  const fechar = () => { if (!enviando && !preparando) return !l && idGravado ? onSalvo(v.data) : onFechar(); };
 
   return (
-    <Modal titulo={somenteLeitura ? "Lançamento" : l ? "Editar lançamento" : soDespesas ? "Nova despesa" : "Novo lançamento"} onFechar={fechar}>
+    <Modal titulo={somenteLeitura ? "Lançamento" : l ? "Editar lançamento" : soDespesas ? "Nova despesa" : "Novo lançamento"} onFechar={fechar} lateral>
       <form onSubmit={salvar}>
         <fieldset disabled={somenteLeitura}>
           {!soDespesas && (
@@ -242,9 +245,12 @@ export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteL
             {somenteLeitura || (!l && idGravado) ? "Fechar" : "Cancelar"}
           </button>
           {!somenteLeitura && (
-            <button className="btn" disabled={enviando || preparando}>
+            <button type="submit" className="btn" disabled={enviando || preparando}>
               {enviando ? "Salvando…" : "Salvar"}
             </button>
+          )}
+          {!somenteLeitura && !l && v.data.startsWith(mes) && (
+            <button type="submit" value="outro" className="btn s salvar-outro" disabled={enviando || preparando}>Salvar e lançar outro</button>
           )}
         </div>
       </form>
