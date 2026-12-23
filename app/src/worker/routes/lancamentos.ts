@@ -1,0 +1,115 @@
+import { asc, eq, sql } from "drizzle-orm";
+import { Hono } from "hono";
+import { z } from "zod";
+import { id, lancamentoSchema, mes } from "../../shared/schemas";
+import { categorias, contas, lancamentos, regras, usuarios } from "../db/schema";
+import { naoEncontrado } from "../lib/erros";
+import { registroHistorico } from "../lib/historico";
+import { exigirLancador, validar } from "../middleware";
+import type { AppEnv } from "../types";
+
+const param = validar("param", z.object({ id }));
+
+/** Campos que não se aplicam ao tipo são zerados (ex.: despesa que virou transferência). */
+const colunas = (l: z.output<typeof lancamentoSchema>) => ({
+  data: l.data,
+  tipo: l.tipo,
+  contaId: l.contaId,
+  descricao: l.descricao,
+  valor: l.valor,
+  categoriaId: l.tipo === "transferencia" ? null : l.categoriaId,
+  contaDestinoId: l.tipo === "transferencia" ? l.contaDestinoId : null,
+});
+
+export const lancamentosRoutes = new Hono<AppEnv>()
+  .get("/", validar("query", z.object({ mes })), async (c) => {
+    const inicio = `${c.req.valid("query").mes}-01`;
+    const fim = sql`(${inicio}::date + interval '1 month')::date`;
+    const db = c.get("db");
+    const [lista, saldos, fechado] = await db.batch([
+      db
+        .select({
+          id: lancamentos.id,
+          data: lancamentos.data,
+          tipo: lancamentos.tipo,
+          contaId: lancamentos.contaId,
+          contaDestinoId: lancamentos.contaDestinoId,
+          categoriaId: lancamentos.categoriaId,
+          descricao: lancamentos.descricao,
+          valor: lancamentos.valor,
+          autor: usuarios.nome,
+        })
+        .from(lancamentos)
+        .leftJoin(usuarios, eq(usuarios.id, lancamentos.criadoPor))
+        .where(sql`${lancamentos.data} >= ${inicio}::date and ${lancamentos.data} < ${fim}`)
+        .orderBy(sql`${lancamentos.data} desc, ${lancamentos.ordem} desc`),
+      db.execute<{ id: number; nome: string; anterior: string; atual: string }>(sql`
+        with mov as (
+          select conta_id, data, case when tipo = 'receita' then valor else -valor end v from lancamentos where data < ${fim}
+          union all
+          select conta_destino_id, data, valor from lancamentos where tipo = 'transferencia' and data < ${fim}
+        )
+        select c.id, c.nome,
+          c.saldo_inicial + coalesce(sum(m.v) filter (where m.data < ${inicio}::date), 0) anterior,
+          c.saldo_inicial + coalesce(sum(m.v), 0) atual
+        from contas c left join mov m on m.conta_id = c.id
+        group by c.id order by c.id`),
+      db.execute<{ fechado: boolean }>(sql`select exists(select 1 from fechamentos where mes >= ${inicio}::date) fechado`),
+    ]);
+    return c.json({
+      lancamentos: lista,
+      saldos: saldos.rows.map((s) => ({ ...s, anterior: Number(s.anterior), atual: Number(s.atual) })),
+      fechado: fechado.rows[0].fechado,
+    });
+  })
+
+  /** Tudo que o formulário precisa, incluindo a categoria usada por último em cada descrição. */
+  .get("/apoio", async (c) => {
+    const db = c.get("db");
+    const [listaContas, listaCategorias, listaRegras, usadas] = await db.batch([
+      db.select({ id: contas.id, nome: contas.nome }).from(contas).orderBy(asc(contas.id)),
+      db.select({ id: categorias.id, nome: categorias.nome }).from(categorias).where(eq(categorias.ativo, true)).orderBy(asc(categorias.nome)),
+      db.select().from(regras).orderBy(asc(regras.prioridade), asc(regras.id)),
+      db.execute<{ descricao: string; tipo: string; categoriaId: number }>(sql`
+        select distinct on (upper(descricao), tipo) descricao, tipo, categoria_id "categoriaId"
+        from lancamentos where tipo <> 'transferencia'
+        order by upper(descricao), tipo, data desc, ordem desc`),
+    ]);
+    return c.json({ contas: listaContas, categorias: listaCategorias, regras: listaRegras, usadas: usadas.rows });
+  })
+
+  .post("/", exigirLancador, validar("json", lancamentoSchema), async (c) => {
+    const db = c.get("db");
+    const eu = c.get("usuario");
+    const novo = { id: crypto.randomUUID(), ...colunas(c.req.valid("json")) };
+    await db.batch([
+      db.insert(lancamentos).values({ ...novo, criadoPor: eu.id }),
+      registroHistorico(db, { usuarioId: eu.id, acao: "criar", entidade: "lancamentos", entidadeId: novo.id, depois: novo }),
+    ]);
+    return c.json({ id: novo.id }, 201);
+  })
+
+  .put("/:id", exigirLancador, param, validar("json", lancamentoSchema), async (c) => {
+    const { id: alvo } = c.req.valid("param");
+    const db = c.get("db");
+    const [antes] = await db.select().from(lancamentos).where(eq(lancamentos.id, alvo));
+    if (!antes) throw naoEncontrado("Lançamento");
+    const depois = colunas(c.req.valid("json"));
+    await db.batch([
+      db.update(lancamentos).set(depois).where(eq(lancamentos.id, alvo)),
+      registroHistorico(db, { usuarioId: c.get("usuario").id, acao: "editar", entidade: "lancamentos", entidadeId: alvo, antes, depois }),
+    ]);
+    return c.json({ ok: true });
+  })
+
+  .delete("/:id", exigirLancador, param, async (c) => {
+    const { id: alvo } = c.req.valid("param");
+    const db = c.get("db");
+    const [antes] = await db.select().from(lancamentos).where(eq(lancamentos.id, alvo));
+    if (!antes) throw naoEncontrado("Lançamento");
+    await db.batch([
+      db.delete(lancamentos).where(eq(lancamentos.id, alvo)),
+      registroHistorico(db, { usuarioId: c.get("usuario").id, acao: "excluir", entidade: "lancamentos", entidadeId: alvo, antes }),
+    ]);
+    return c.json({ ok: true });
+  });

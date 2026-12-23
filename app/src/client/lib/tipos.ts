@@ -1,0 +1,35 @@
+export type Perfil = "admin" | "tesoureiro" | "consulta";
+export type Usuario = { id: string; nome: string; login: string; perfil: Perfil };
+export type UsuarioLista = Usuario & { ativo: boolean; ultimoAcesso: string | null; criadoEm: string };
+
+export const rotuloPerfil: Record<Perfil, string> = {
+  admin: "Administrador",
+  tesoureiro: "Tesouraria",
+  consulta: "Só consulta",
+};
+
+export type Tipo = "receita" | "despesa" | "transferencia";
+export type Item = { id: number; nome: string };
+export type Lancamento = {
+  id: string;
+  data: string;
+  tipo: Tipo;
+  contaId: number;
+  contaDestinoId: number | null;
+  categoriaId: number | null;
+  descricao: string;
+  valor: number;
+  autor: string | null;
+};
+export type Mes = {
+  lancamentos: Lancamento[];
+  saldos: { id: number; nome: string; anterior: number; atual: number }[];
+  fechado: boolean;
+};
+export type Regra = { contem: string; tipo: Tipo; valorMaximo: number | null; categoriaId: number | null };
+export type Apoio = {
+  contas: Item[];
+  categorias: Item[];
+  regras: Regra[];
+  usadas: { descricao: string; tipo: Tipo; categoriaId: number }[];
+};

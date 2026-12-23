@@ -28,7 +28,7 @@ const centavos = () => bigint({ mode: "number" });
 
 /* ───────────────────────── Acesso ───────────────────────── */
 
-export const perfilUsuario = pgEnum("perfil_usuario", ["tesoureiro", "consulta"]);
+export const perfilUsuario = pgEnum("perfil_usuario", ["admin", "tesoureiro", "consulta"]);
 
 export const usuarios = pgTable(
   "usuarios",
@@ -127,7 +127,7 @@ export const lancamentos = pgTable(
   ],
 );
 
-/** Mês presente aqui está travado para edição. */
+/** O último mês fechado trava ele e todos os anteriores (gatilho em 0002_trava_mes_fechado.sql). */
 export const fechamentos = pgTable("fechamentos", {
   /** Primeiro dia do mês. */
   mes: date().primaryKey(),
