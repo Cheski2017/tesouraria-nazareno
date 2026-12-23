@@ -35,7 +35,7 @@ npm run build; npx cf deploy --prebuilt --secrets-file .dev.vars.producao
 `public/dashboard.html` é o dashboard (página única, sem build), aberto pelo menu do sistema. Os dados vêm de
 `GET /api/painel`, que exige login e soma os lançamentos por mês e categoria. Transferências aparecem nas
 movimentações e no extrato por conta, mas não nos totais de receitas e despesas. Os custos essenciais vêm da tela Categorias.
-O `index.html` da raiz é a versão antiga, que ainda lê a planilha.
+O `index.html` da raiz só redireciona o endereço antigo (GitHub Pages) para o novo.
 
 ## Fechamento de mês
 
