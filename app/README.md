@@ -29,3 +29,10 @@ npm run build; npx cf deploy --prebuilt --secrets-file .dev.vars.producao
 ## Histórico da planilha
 
 `scripts/extrair.py` lê as abas FECHAMENTO e gera `scripts/dados/planilha.json` (fora do git); `npm run db:importar` faz a carga única e `node scripts/importar.mjs --conferir` compara os saldos.
+
+## Dashboard
+
+`public/dashboard.html` é o dashboard (página única, sem build), aberto pelo menu do sistema. Os dados vêm de
+`GET /api/painel`, que exige login e soma os lançamentos por mês e categoria. Transferências aparecem nas
+movimentações e no extrato por conta, mas não nos totais de receitas e despesas. Os custos essenciais vêm da tela Categorias.
+O `index.html` da raiz é a versão antiga, que ainda lê a planilha.

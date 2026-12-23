@@ -36,6 +36,7 @@ function Layout({ children }: { children: ReactNode }) {
           <span className="marca">NazaController</span>
           <nav className="nav">
             <NavLink to="/lancamentos">Lançamentos</NavLink>
+            <a href="/dashboard.html">Dashboard</a>
             {usuario?.perfil === "admin" && <NavLink to="/categorias">Categorias</NavLink>}
             {usuario?.perfil === "admin" && <NavLink to="/usuarios">Usuários</NavLink>}
           </nav>

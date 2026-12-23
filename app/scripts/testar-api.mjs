@@ -133,6 +133,20 @@ ok("não junta consigo mesma", (await adm(`/categorias/${b}/juntar`, "POST", { d
 await adm(`/lancamentos/${lancCat}`, "DELETE");
 await sql`delete from categorias where id = ${b}`;
 
+// Dashboard
+ok("painel exige login", (await anon("/painel")).s === 401);
+const { d: pn } = await tes("/painel");
+const cent = (v) => Math.round(v * 100), somaMeses = (o) => cent(Object.values(o).reduce((x, y) => x + y, 0));
+const porCategoria = (m) => Object.values(m).reduce((x, o) => x + somaMeses(o), 0);
+ok("categorias somam o total do painel", porCategoria(pn.receitas) === somaMeses(pn.totalReceitas) && porCategoria(pn.despesas) === somaMeses(pn.totalDespesas));
+const [real] = await sql`select sum(valor) filter (where tipo = 'receita')::int r, sum(valor) filter (where tipo = 'despesa')::int d from lancamentos`;
+ok("transferência fica fora dos totais", somaMeses(pn.totalReceitas) === real.r && somaMeses(pn.totalDespesas) === real.d);
+for (const m of ["2025-06", "2025-12", "2026-12"]) {
+  const ate = pn.transacoes.filter((t) => `${t.mesAno.slice(3)}-${t.mesAno.slice(0, 2)}` <= m);
+  const { saldos: esp } = (await tes(`/lancamentos?mes=${m}`)).d;
+  ok(`saldo por conta igual ao da tela em ${m}`, esp.every((s) => cent(pn.saldosIniciais[s.nome] + ate.filter((t) => t.conta === s.nome).reduce((x, t) => x + t.entrada - t.saida, 0)) === s.atual));
+}
+
 const cabe = (await sql`select id from lancamentos where data = '2026-11-01' limit 1`)[0].id;
 await sql`insert into fechamentos (mes, saldo_banco, saldo_dinheiro) values ('2026-11-01', 0, 0)`;
 ok("mês fechado não aceita novo", (await adm("/lancamentos", "POST", { ...rec, data: "2026-11-30" })).s === 409);
