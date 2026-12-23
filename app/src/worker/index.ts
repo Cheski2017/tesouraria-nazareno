@@ -8,6 +8,7 @@ import { codigoPg } from "./lib/erros";
 import { comDb, exigirLogin } from "./middleware";
 import { anexosRoutes } from "./routes/anexos";
 import { authRoutes } from "./routes/auth";
+import { categoriasRoutes } from "./routes/categorias";
 import { lancamentosRoutes } from "./routes/lancamentos";
 import { usuariosRoutes } from "./routes/usuarios";
 import type { AppEnv } from "./types";
@@ -31,6 +32,7 @@ app.route("/auth", authRoutes);
 // Daqui em diante, tudo exige login.
 app.use(exigirLogin);
 app.route("/usuarios", usuariosRoutes);
+app.route("/categorias", categoriasRoutes);
 app.route("/lancamentos", lancamentosRoutes);
 app.route("/", anexosRoutes);
 

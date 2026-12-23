@@ -108,6 +108,31 @@ ok("mês fechado não aceita anexo", (await envia(adm, minha, png)).status === 4
 await sql`delete from fechamentos`;
 ok("excluir a despesa leva os anexos", (await tes(`/lancamentos/${minha}`, "DELETE")).s === 200 && !(await sql`select 1 from anexos where lancamento_id = ${minha}`).length);
 
+// Categorias
+const cats = async () => (await adm("/categorias")).d;
+const nova = { nome: "TESTE CAT", essencial: true, valorReferencia: 5000, ativo: true };
+await sql`delete from categorias where nome like 'TESTE CAT%'`;
+ok("tesoureiro não gerencia categorias", (await tes("/categorias")).s === 403 && (await tes("/categorias", "POST", nova)).s === 403);
+const a = (await adm("/categorias", "POST", nova)).d.id, b = (await adm("/categorias", "POST", { ...nova, nome: "TESTE CAT 2" })).d.id;
+ok("cria categorias", a > 0 && b > 0);
+ok("recusa nome repetido com espaço e acento", (await adm("/categorias", "POST", { ...nova, nome: "téste  cat" })).s === 409);
+ok("edita categoria", (await adm(`/categorias/${a}`, "PUT", { ...nova, essencial: false, valorReferencia: null })).s === 200);
+const lancCat = (await tes("/lancamentos", "POST", { ...desp, categoriaId: a })).d.id;
+await sql`insert into fechamentos (mes, saldo_banco, saldo_dinheiro) values ('2026-12-01', 0, 0)`;
+const antesJuntar = (await mes()).saldos;
+ok("junta mesmo com mês fechado", (await adm(`/categorias/${a}/juntar`, "POST", { destinoId: b })).s === 200);
+const depoisJuntar = await mes();
+ok("lançamento mudou de categoria", depoisJuntar.lancamentos.find((l) => l.id === lancCat).categoriaId === b);
+ok("juntar não muda saldos", JSON.stringify(antesJuntar) === JSON.stringify(depoisJuntar.saldos));
+ok("categoria antiga some", !(await cats()).some((x) => x.id === a) && (await cats()).find((x) => x.id === b).despesas === 1);
+ok("mês continua travado depois", (await adm(`/lancamentos/${lancCat}`, "DELETE")).s === 409);
+await sql`delete from fechamentos`;
+const [hj] = await sql`select antes from historico where acao = 'juntar' order by id desc limit 1`;
+ok("histórico guarda o que foi juntado", hj.antes.nome === "TESTE CAT" && hj.antes.lancamentos.join() === lancCat, hj);
+ok("não junta consigo mesma", (await adm(`/categorias/${b}/juntar`, "POST", { destinoId: b })).s === 400);
+await adm(`/lancamentos/${lancCat}`, "DELETE");
+await sql`delete from categorias where id = ${b}`;
+
 const cabe = (await sql`select id from lancamentos where data = '2026-11-01' limit 1`)[0].id;
 await sql`insert into fechamentos (mes, saldo_banco, saldo_dinheiro) values ('2026-11-01', 0, 0)`;
 ok("mês fechado não aceita novo", (await adm("/lancamentos", "POST", { ...rec, data: "2026-11-30" })).s === 409);

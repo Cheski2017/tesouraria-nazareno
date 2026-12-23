@@ -29,10 +29,17 @@ export type Mes = {
   saldos: { id: number; nome: string; anterior: number; atual: number }[];
   fechado: boolean;
 };
+export type CategoriaLista = Item & {
+  essencial: boolean;
+  valorReferencia: number | null;
+  ativo: boolean;
+  receitas: number;
+  despesas: number;
+};
 export type Regra = { contem: string; tipo: Tipo; valorMaximo: number | null; categoriaId: number | null };
 export type Apoio = {
   contas: Item[];
-  categorias: Item[];
+  categorias: (Item & { ativo: boolean })[];
   regras: Regra[];
   usadas: { descricao: string; tipo: Tipo; categoriaId: number }[];
 };

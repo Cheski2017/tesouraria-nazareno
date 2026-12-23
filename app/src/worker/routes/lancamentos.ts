@@ -4,6 +4,7 @@ import { z } from "zod";
 import { id, lancamentoSchema, mes } from "../../shared/schemas";
 import { categorias, contas, lancamentos, regras, usuarios } from "../db/schema";
 import { naoEncontrado } from "../lib/erros";
+import { porNome } from "../lib/ordem";
 import { exigirEdicao, exigirTipoPermitido } from "../lib/permissoes";
 import { registroHistorico } from "../lib/historico";
 import { exigirLancador, validar } from "../middleware";
@@ -73,14 +74,14 @@ export const lancamentosRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const [listaContas, listaCategorias, listaRegras, usadas] = await db.batch([
       db.select({ id: contas.id, nome: contas.nome }).from(contas).orderBy(asc(contas.id)),
-      db.select({ id: categorias.id, nome: categorias.nome }).from(categorias).where(eq(categorias.ativo, true)).orderBy(asc(categorias.nome)),
+      db.select({ id: categorias.id, nome: categorias.nome, ativo: categorias.ativo }).from(categorias),
       db.select().from(regras).orderBy(asc(regras.prioridade), asc(regras.id)),
       db.execute<{ descricao: string; tipo: string; categoriaId: number }>(sql`
         select distinct on (upper(descricao), tipo) descricao, tipo, categoria_id "categoriaId"
         from lancamentos where tipo <> 'transferencia'
         order by upper(descricao), tipo, data desc, ordem desc`),
     ]);
-    return c.json({ contas: listaContas, categorias: listaCategorias, regras: listaRegras, usadas: usadas.rows });
+    return c.json({ contas: listaContas, categorias: listaCategorias.sort(porNome), regras: listaRegras, usadas: usadas.rows });
   })
 
   .post("/", exigirLancador, validar("json", lancamentoSchema), async (c) => {

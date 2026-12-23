@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { useSessao } from "./lib/sessao";
+import { Categorias } from "./pages/Categorias";
 import { Configuracao } from "./pages/Configuracao";
 import { Conta } from "./pages/Conta";
 import { Lancamentos } from "./pages/Lancamentos";
@@ -17,6 +18,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/lancamentos" replace />} />
         <Route path="/lancamentos" element={<Lancamentos />} />
+        {usuario.perfil === "admin" && <Route path="/categorias" element={<Categorias />} />}
         {usuario.perfil === "admin" && <Route path="/usuarios" element={<Usuarios />} />}
         <Route path="/conta" element={<Conta />} />
         <Route path="*" element={<div className="w vazio">Página não encontrada.</div>} />
@@ -34,6 +36,7 @@ function Layout({ children }: { children: ReactNode }) {
           <span className="marca">NazaController</span>
           <nav className="nav">
             <NavLink to="/lancamentos">Lançamentos</NavLink>
+            {usuario?.perfil === "admin" && <NavLink to="/categorias">Categorias</NavLink>}
             {usuario?.perfil === "admin" && <NavLink to="/usuarios">Usuários</NavLink>}
           </nav>
           <div className="eu">

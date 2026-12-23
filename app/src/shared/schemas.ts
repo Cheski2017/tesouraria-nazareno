@@ -49,6 +49,20 @@ export const usuarioAtualizarSchema = z.object({ nome: texto("o nome"), perfil, 
 
 export const redefinirSenhaSchema = z.object({ senha });
 
+/* ───────── Categorias ───────── */
+
+export const idCategoria = z.coerce.number().int().positive().max(2_147_483_647);
+
+export const categoriaSchema = z.object({
+  nome: texto("o nome", 80),
+  essencial: z.boolean(),
+  /** Em centavos. */
+  valorReferencia: z.int().positive("O valor deve ser maior que zero.").max(100_000_000, "Valor alto demais.").nullable(),
+  ativo: z.boolean(),
+});
+
+export const juntarSchema = z.object({ destinoId: z.int({ error: "Escolha a categoria." }).positive() });
+
 /* ───────── Movimento ───────── */
 
 export const TAMANHO_MAXIMO_ANEXO = 4 * 1024 * 1024;

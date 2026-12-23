@@ -29,6 +29,13 @@
       "when": 1798045841960,
       "tag": "0003_anexos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798046875762,
+      "tag": "0004_juntar_categorias",
+      "breakpoints": true
     }
   ]
 }
