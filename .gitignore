@@ -1,0 +1,14 @@
+# Dados financeiros: nunca versionar
+*.xlsx
+*.xls
+*.csv
+~$*
+
+# Segredos e build
+.env*
+.dev.vars*
+!.dev.vars.example
+node_modules/
+dist/
+.wrangler/
+app/scripts/dados/

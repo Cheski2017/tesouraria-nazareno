@@ -1,0 +1,21 @@
+{
+  "name": "nazacontroller",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "NazaController — lançamentos e prestação de contas da tesouraria",
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:importar": "node scripts/importar.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "drizzle-orm": "^0.45.4"
+  },
+  "devDependencies": {
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.1.2"
+  }
+}

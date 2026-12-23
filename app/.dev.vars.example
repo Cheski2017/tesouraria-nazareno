@@ -1,0 +1,4 @@
+# Copie para .dev.vars (que não vai para o git) e preencha.
+DATABASE_URL=postgresql://usuario:senha@ep-xxxx-pooler.sa-east-1.aws.neon.tech/tesouraria?sslmode=require
+# Conexão direta (sem -pooler), usada só pelas migrations
+DATABASE_URL_DIRECT=
