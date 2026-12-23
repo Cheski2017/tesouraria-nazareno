@@ -36,3 +36,8 @@ npm run build; npx cf deploy --prebuilt --secrets-file .dev.vars.producao
 `GET /api/painel`, que exige login e soma os lançamentos por mês e categoria. Transferências aparecem nas
 movimentações e no extrato por conta, mas não nos totais de receitas e despesas. Os custos essenciais vêm da tela Categorias.
 O `index.html` da raiz é a versão antiga, que ainda lê a planilha.
+
+## Fechamento de mês
+
+O administrador fecha o mês na tela de lançamentos, depois de conferir os saldos de Banco e Dinheiro. Um gatilho no banco
+impede qualquer alteração no mês fechado e nos anteriores. Só o último mês fechado pode ser reaberto, e tudo fica no histórico.

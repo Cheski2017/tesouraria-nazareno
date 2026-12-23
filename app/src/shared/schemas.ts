@@ -84,3 +84,6 @@ export const lancamentoSchema = z
     z.object({ ...comum, tipo: z.literal("transferencia"), contaDestinoId: z.int({ error: "Escolha a conta de destino." }).positive() }),
   ])
   .refine((l) => l.tipo !== "transferencia" || l.contaDestinoId !== l.contaId, "As contas de origem e destino devem ser diferentes.");
+
+/** Saldos que o administrador viu ao fechar o mês, em centavos. */
+export const fechamentoSchema = z.object({ saldoBanco: z.int(), saldoDinheiro: z.int() });

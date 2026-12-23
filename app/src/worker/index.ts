@@ -9,6 +9,7 @@ import { comDb, exigirLogin } from "./middleware";
 import { anexosRoutes } from "./routes/anexos";
 import { authRoutes } from "./routes/auth";
 import { categoriasRoutes } from "./routes/categorias";
+import { fechamentosRoutes } from "./routes/fechamentos";
 import { lancamentosRoutes } from "./routes/lancamentos";
 import { painelRoutes } from "./routes/painel";
 import { usuariosRoutes } from "./routes/usuarios";
@@ -35,6 +36,7 @@ app.use(exigirLogin);
 app.route("/usuarios", usuariosRoutes);
 app.route("/painel", painelRoutes);
 app.route("/categorias", categoriasRoutes);
+app.route("/fechamentos", fechamentosRoutes);
 app.route("/lancamentos", lancamentosRoutes);
 app.route("/", anexosRoutes);
 

@@ -28,7 +28,7 @@ export const lancamentosRoutes = new Hono<AppEnv>()
     const inicio = `${c.req.valid("query").mes}-01`;
     const fim = sql`(${inicio}::date + interval '1 month')::date`;
     const db = c.get("db");
-    const [lista, saldos, fechado] = await db.batch([
+    const [lista, saldos, fechados] = await db.batch([
       db
         .select({
           id: lancamentos.id,
@@ -60,12 +60,18 @@ export const lancamentosRoutes = new Hono<AppEnv>()
           c.saldo_inicial + coalesce(sum(m.v), 0) atual
         from contas c left join mov m on m.conta_id = c.id
         group by c.id order by c.id`),
-      db.execute<{ fechado: boolean }>(sql`select exists(select 1 from fechamentos where mes >= ${inicio}::date) fechado`),
+      db.execute<{ mes: string; em: string; por: string | null }>(sql`
+        select to_char(f.mes, 'YYYY-MM') mes, f.fechado_em em, u.nome por
+        from fechamentos f left join usuarios u on u.id = f.fechado_por
+        order by f.mes desc limit 2`),
     ]);
+    const [ultimo, anterior] = fechados.rows;
     return c.json({
       lancamentos: lista,
       saldos: saldos.rows.map((s) => ({ ...s, anterior: Number(s.anterior), atual: Number(s.atual) })),
-      fechado: fechado.rows[0].fechado,
+      fechado: !!ultimo && ultimo.mes >= c.req.valid("query").mes,
+      ultimoFechamento: ultimo ?? null,
+      fechamentoAnterior: anterior?.mes ?? null,
     });
   })
 

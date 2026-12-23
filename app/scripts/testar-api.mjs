@@ -156,6 +156,26 @@ ok("não move para mês fechado", (await adm(`/lancamentos/${d.id}`, "PUT", { ..
 ok("mês seguinte continua aberto", (await tes("/lancamentos?mes=2026-12")).d.fechado === false && (await tes("/lancamentos?mes=2026-11")).d.fechado === true);
 await sql`delete from fechamentos`;
 
+// Fechar e reabrir o mês
+const corpo = async (m) => {
+  const { saldos: s } = (await adm(`/lancamentos?mes=${m}`)).d;
+  return { saldoBanco: s.find((x) => x.nome === "Banco").atual, saldoDinheiro: s.find((x) => x.nome === "Dinheiro").atual };
+};
+const set = await corpo("2026-09"), nov = await corpo("2026-11");
+ok("só admin fecha e reabre", (await tes("/fechamentos/2026-09", "POST", set)).s === 403 && (await tes("/fechamentos/2026-09", "DELETE")).s === 403 && (await con("/fechamentos/2026-09", "POST", set)).s === 403);
+ok("não fecha com saldo diferente", (await adm("/fechamentos/2026-09", "POST", { ...set, saldoBanco: set.saldoBanco + 1 })).s === 409);
+ok("não fecha mês futuro", (await adm("/fechamentos/2099-01", "POST", set)).s === 400);
+ok("fecha setembro e depois novembro", (await adm("/fechamentos/2026-09", "POST", set)).s === 201 && (await adm("/fechamentos/2026-11", "POST", nov)).s === 201);
+ok("não fecha mês já travado", (await adm("/fechamentos/2026-10", "POST", await corpo("2026-10"))).s === 409);
+const fech = (await tes("/lancamentos?mes=2026-10")).d;
+ok("tela mostra o fechamento", fech.fechado && fech.ultimoFechamento.mes === "2026-11" && fech.ultimoFechamento.por && fech.fechamentoAnterior === "2026-09", fech.ultimoFechamento);
+ok("mês fechado pela tela trava lançamento", (await adm("/lancamentos", "POST", { ...rec, data: "2026-10-05" })).s === 409);
+ok("só reabre o último", (await adm("/fechamentos/2026-09", "DELETE")).s === 409 && (await adm("/fechamentos/2026-11", "DELETE")).s === 200);
+ok("setembro segue fechado e outubro abriu", (await adm("/lancamentos?mes=2026-09")).d.fechado === true && (await adm("/lancamentos?mes=2026-10")).d.fechado === false);
+ok("reabre setembro", (await adm("/fechamentos/2026-09", "DELETE")).s === 200 && (await adm("/lancamentos?mes=2026-09")).d.fechado === false);
+const hf = await sql`select acao from historico where entidade = 'fechamentos' order by id desc limit 4`;
+ok("histórico do fechamento", hf.map((x) => x.acao).join() === "reabrir_mes,reabrir_mes,fechar_mes,fechar_mes", hf);
+
 ok("exclui", (await adm(`/lancamentos/${d.id}`, "DELETE")).s === 200);
 const m2 = await mes();
 ok("saldo volta ao original", saldo(m2, "Banco") === banco0 && saldo(m2, "Dinheiro") === dinheiro0);

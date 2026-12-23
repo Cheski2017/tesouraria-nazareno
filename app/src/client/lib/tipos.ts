@@ -28,6 +28,9 @@ export type Mes = {
   lancamentos: Lancamento[];
   saldos: { id: number; nome: string; anterior: number; atual: number }[];
   fechado: boolean;
+  ultimoFechamento: { mes: string; em: string; por: string | null } | null;
+  /** Mês do fechamento antes do último: até onde continua travado se o último for reaberto. */
+  fechamentoAnterior: string | null;
 };
 export type CategoriaLista = Item & {
   essencial: boolean;

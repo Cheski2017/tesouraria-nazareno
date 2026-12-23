@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Fechamento } from "../components/Fechamento";
 import { LancamentoForm } from "../components/LancamentoForm";
 import { useApi } from "../lib/api";
 import { diaLongo, hojeISO, mesLongo, reais, semAcento, somarMes } from "../lib/formato";
@@ -46,7 +47,6 @@ export function Lancamentos() {
       </div>
 
       {(erro || apoio.erro) && <div className="err">{erro || apoio.erro}</div>}
-      {dados?.fechado && <div className="ban">Mês fechado: os lançamentos não podem mais ser alterados.</div>}
 
       {dados && (
         <div className="saldos">
@@ -66,6 +66,8 @@ export function Lancamentos() {
           </div>
         </div>
       )}
+
+      {dados && !carregando && <Fechamento key={mes} mes={mes} dados={dados} admin={usuario?.perfil === "admin"} onMudou={recarregar} />}
 
       <div className="filtros">
         <input type="search" placeholder="Buscar descrição ou categoria" aria-label="Buscar" value={busca} onChange={(e) => setBusca(e.target.value)} />
