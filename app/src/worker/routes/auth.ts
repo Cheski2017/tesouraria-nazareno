@@ -77,7 +77,7 @@ export const authRoutes = new Hono<AppEnv>()
       .set({ tentativasFalhas: 0, bloqueadoAte: null, ultimoAcesso: new Date() })
       .where(eq(usuarios.id, u.id));
     await criarSessao(c, u.id);
-    return c.json({ usuario: { id: u.id, nome: u.nome, login: u.login, perfil: u.perfil } });
+    return c.json({ usuario: { id: u.id, nome: u.nome, login: u.login, perfil: u.perfil, trocarSenha: u.trocarSenha } });
   })
 
   .post("/logout", async (c) => {
@@ -91,7 +91,8 @@ export const authRoutes = new Hono<AppEnv>()
     const eu = c.get("usuario");
     const [u] = await db.select({ senhaHash: usuarios.senhaHash }).from(usuarios).where(eq(usuarios.id, eu.id));
     if (!u || !(await verificarSenha(senhaAtual, u.senhaHash))) throw new ErroApi(400, "Senha atual incorreta.");
-    await db.update(usuarios).set({ senhaHash: await gerarHashSenha(novaSenha) }).where(eq(usuarios.id, eu.id));
+    if (novaSenha === senhaAtual) throw new ErroApi(400, "A nova senha precisa ser diferente da atual.");
+    await db.update(usuarios).set({ senhaHash: await gerarHashSenha(novaSenha), trocarSenha: false }).where(eq(usuarios.id, eu.id));
     await encerrarSessoesDoUsuario(db, eu.id);
     await registroHistorico(db, { usuarioId: eu.id, acao: "trocar_senha", entidade: "usuarios", entidadeId: eu.id });
     await criarSessao(c, eu.id);

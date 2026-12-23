@@ -33,7 +33,7 @@ export const usuariosRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const [novo] = await db
       .insert(usuarios)
-      .values({ nome: d.nome, login: d.login, perfil: d.perfil, senhaHash: await gerarHashSenha(d.senha) })
+      .values({ nome: d.nome, login: d.login, perfil: d.perfil, senhaHash: await gerarHashSenha(d.senha), trocarSenha: true })
       .returning(colunas);
     await registroHistorico(db, {
       usuarioId: c.get("usuario").id,
@@ -65,7 +65,12 @@ export const usuariosRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const [u] = await db
       .update(usuarios)
-      .set({ senhaHash: await gerarHashSenha(c.req.valid("json").senha), tentativasFalhas: 0, bloqueadoAte: null })
+      .set({
+        senhaHash: await gerarHashSenha(c.req.valid("json").senha),
+        trocarSenha: alvo !== c.get("usuario").id,
+        tentativasFalhas: 0,
+        bloqueadoAte: null,
+      })
       .where(eq(usuarios.id, alvo))
       .returning({ id: usuarios.id });
     if (!u) throw naoEncontrado("Usuário");

@@ -36,6 +36,13 @@
       "when": 1798046875762,
       "tag": "0004_juntar_categorias",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798054573658,
+      "tag": "0005_trocar_senha",
+      "breakpoints": true
     }
   ]
 }

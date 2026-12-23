@@ -41,6 +41,8 @@ export const usuarios = pgTable(
     senhaHash: text().notNull(),
     perfil: perfilUsuario().notNull().default("consulta"),
     ativo: boolean().notNull().default(true),
+    /** Senha definida pelo administrador: a pessoa precisa criar a dela antes de usar o sistema. */
+    trocarSenha: boolean().notNull().default(false),
     tentativasFalhas: integer().notNull().default(0),
     bloqueadoAte: timestamp({ withTimezone: true }),
     ultimoAcesso: timestamp({ withTimezone: true }),

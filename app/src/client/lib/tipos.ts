@@ -1,6 +1,6 @@
 export type Perfil = "admin" | "tesoureiro" | "consulta";
-export type Usuario = { id: string; nome: string; login: string; perfil: Perfil };
-export type UsuarioLista = Usuario & { ativo: boolean; ultimoAcesso: string | null; criadoEm: string };
+export type Usuario = { id: string; nome: string; login: string; perfil: Perfil; trocarSenha: boolean };
+export type UsuarioLista = Omit<Usuario, "trocarSenha"> & { ativo: boolean; ultimoAcesso: string | null; criadoEm: string };
 
 export const rotuloPerfil: Record<Perfil, string> = {
   admin: "Administrador",

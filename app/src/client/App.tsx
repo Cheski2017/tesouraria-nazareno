@@ -6,12 +6,14 @@ import { Configuracao } from "./pages/Configuracao";
 import { Conta } from "./pages/Conta";
 import { Lancamentos } from "./pages/Lancamentos";
 import { Login } from "./pages/Login";
+import { TrocaObrigatoria } from "./pages/TrocaObrigatoria";
 import { Usuarios } from "./pages/Usuarios";
 
 export function App() {
   const { usuario, precisaConfigurar, carregando } = useSessao();
   if (carregando) return <div className="vazio">Carregando…</div>;
   if (!usuario) return precisaConfigurar ? <Configuracao /> : <Login />;
+  if (usuario.trocarSenha) return <TrocaObrigatoria />;
 
   return (
     <Layout>

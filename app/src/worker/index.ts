@@ -5,7 +5,7 @@ import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { TAMANHO_MAXIMO_ANEXO } from "../shared/schemas";
 import { codigoPg } from "./lib/erros";
-import { comDb, exigirLogin } from "./middleware";
+import { comDb, exigirLogin, exigirSenhaPropria } from "./middleware";
 import { anexosRoutes } from "./routes/anexos";
 import { authRoutes } from "./routes/auth";
 import { categoriasRoutes } from "./routes/categorias";
@@ -32,7 +32,7 @@ app.use(comDb);
 app.route("/auth", authRoutes);
 
 // Daqui em diante, tudo exige login.
-app.use(exigirLogin);
+app.use(exigirLogin, exigirSenhaPropria);
 app.route("/usuarios", usuariosRoutes);
 app.route("/painel", painelRoutes);
 app.route("/categorias", categoriasRoutes);

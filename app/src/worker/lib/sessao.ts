@@ -55,6 +55,7 @@ export async function lerSessao(c: Context<AppEnv>): Promise<UsuarioSessao | nul
       nome: usuarios.nome,
       login: usuarios.login,
       perfil: usuarios.perfil,
+      trocarSenha: usuarios.trocarSenha,
     })
     .from(sessoes)
     .innerJoin(usuarios, eq(usuarios.id, sessoes.usuarioId))

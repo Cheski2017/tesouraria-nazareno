@@ -111,6 +111,7 @@ function Editor({ usuario, onFechar, onSalvo }: { usuario: UsuarioLista | null; 
         </select>
         <label htmlFor="u_senha">{usuario ? "Nova senha (deixe em branco para manter)" : "Senha inicial (mínimo 6 caracteres)"}</label>
         <input id="u_senha" type="password" autoComplete="new-password" value={v.senha} onChange={(e) => setV({ ...v, senha: e.target.value })} />
+        {!souEu && <p className="dica">No próximo acesso, o sistema vai pedir que a pessoa crie a própria senha.</p>}
         {usuario && (
           <label className="ck">
             <input type="checkbox" checked={v.ativo} disabled={souEu} onChange={(e) => setV({ ...v, ativo: e.target.checked })} />

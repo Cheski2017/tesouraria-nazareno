@@ -5,6 +5,7 @@ export type UsuarioSessao = {
   nome: string;
   login: string;
   perfil: "admin" | "tesoureiro" | "consulta";
+  trocarSenha: boolean;
 };
 
 export type Perfil = UsuarioSessao["perfil"];

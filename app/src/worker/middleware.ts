@@ -20,6 +20,12 @@ export const exigirLogin = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
+/** Com a senha inicial, só dá para trocá-la (rotas /auth). */
+export const exigirSenhaPropria = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.get("usuario").trocarSenha) throw new ErroApi(403, "Crie sua própria senha para continuar.");
+  await next();
+});
+
 export const exigirAdmin = createMiddleware<AppEnv>(async (c, next) => {
   if (c.get("usuario")?.perfil !== "admin") throw new ErroApi(403, "Acesso restrito a administradores.");
   await next();
