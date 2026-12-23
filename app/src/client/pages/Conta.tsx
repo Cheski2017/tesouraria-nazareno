@@ -43,7 +43,7 @@ export function Conta() {
         <h2>Trocar senha</h2>
         <label htmlFor="sa">Senha atual</label>
         <input id="sa" type="password" autoComplete="current-password" value={v.senhaAtual} onChange={muda("senhaAtual")} />
-        <label htmlFor="ns">Nova senha (mínimo 10 caracteres)</label>
+        <label htmlFor="ns">Nova senha (mínimo 6 caracteres)</label>
         <input id="ns" type="password" autoComplete="new-password" value={v.novaSenha} onChange={muda("novaSenha")} />
         <label htmlFor="cs">Confirme a nova senha</label>
         <input id="cs" type="password" autoComplete="new-password" value={v.confirma} onChange={muda("confirma")} />

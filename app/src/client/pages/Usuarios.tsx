@@ -109,7 +109,7 @@ function Editor({ usuario, onFechar, onSalvo }: { usuario: UsuarioLista | null; 
             </option>
           ))}
         </select>
-        <label htmlFor="u_senha">{usuario ? "Nova senha (deixe em branco para manter)" : "Senha inicial (mínimo 10 caracteres)"}</label>
+        <label htmlFor="u_senha">{usuario ? "Nova senha (deixe em branco para manter)" : "Senha inicial (mínimo 6 caracteres)"}</label>
         <input id="u_senha" type="password" autoComplete="new-password" value={v.senha} onChange={(e) => setV({ ...v, senha: e.target.value })} />
         {usuario && (
           <label className="ck">

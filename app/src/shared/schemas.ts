@@ -13,7 +13,7 @@ export const id = z.uuid({ error: "Identificador inválido." });
 
 export const senha = z
   .string()
-  .min(10, "A senha deve ter ao menos 10 caracteres.")
+  .min(6, "A senha deve ter ao menos 6 caracteres.")
   .max(200, "Senha muito longa.");
 
 export const login = z

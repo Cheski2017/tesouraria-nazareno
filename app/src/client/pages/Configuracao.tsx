@@ -38,7 +38,7 @@ export function Configuracao() {
           <input id="nome" type="text" value={v.nome} onChange={muda("nome")} />
           <label htmlFor="login">Usuário</label>
           <input id="login" type="text" autoCapitalize="none" autoComplete="username" value={v.login} onChange={muda("login")} />
-          <label htmlFor="senha">Senha (mínimo 10 caracteres)</label>
+          <label htmlFor="senha">Senha (mínimo 6 caracteres)</label>
           <input id="senha" type="password" autoComplete="new-password" value={v.senha} onChange={muda("senha")} />
           <label htmlFor="confirma">Confirme a senha</label>
           <input id="confirma" type="password" autoComplete="new-password" value={v.confirma} onChange={muda("confirma")} />
