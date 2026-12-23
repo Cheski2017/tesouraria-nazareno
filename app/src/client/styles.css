@@ -4,12 +4,10 @@
   --ac: #2a5fc4; --ok: #17794a; --er: #b93c32; --av: #8a5a00; --avbg: #fff4d6;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #10151f; --cd: #1a2130; --tx: #eceff6; --mu: #9aa5bb; --bd: #2c364a; --topo: #0b1020;
-    --ac: #3f74dc; --ok: #4cc27a; --er: #ef7b6f; --av: #f3c55b; --avbg: #3a2f12;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  --bg: #10151f; --cd: #1a2130; --tx: #eceff6; --mu: #9aa5bb; --bd: #2c364a; --topo: #0b1020;
+  --ac: #3f74dc; --ok: #4cc27a; --er: #ef7b6f; --av: #f3c55b; --avbg: #3a2f12;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -146,10 +144,8 @@ input.grande { font-size: 20px; font-weight: 600; }
   .saldos .total { grid-column: 1 / -1; }
   .modal-fundo { padding: 12px; }
 }
-@media (prefers-color-scheme: dark) {
-  .abas button.receita.on, .abas button.despesa.on { color: #10151f; }
-  .lnk, a { color: #8db1ff; }
-}
+:root[data-theme="dark"] .abas button.receita.on, :root[data-theme="dark"] .abas button.despesa.on { color: #10151f; }
+:root[data-theme="dark"] .lnk, :root[data-theme="dark"] a { color: #8db1ff; }
 
 /* Comprovantes */
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -176,9 +172,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 /* NazaController — identidade visual compartilhada e lançamentos */
 :root { --ac:#087f64; --topo:#142238; --bg:#f3f5f8; --bd:#dfe5ec; --tx:#17283d; --mu:#586779; }
-@media (prefers-color-scheme: dark) {
-  :root { --ac:#0a8067; --topo:#101d2d; --bg:#101923; --cd:#172432; --bd:#304153; --tx:#e6eef7; --mu:#b0bccc; }
-}
+:root[data-theme="dark"] { --ac:#0a8067; --topo:#101d2d; --bg:#101923; --cd:#172432; --bd:#304153; --tx:#e6eef7; --mu:#b0bccc; }
 .topo { box-shadow:0 2px 10px rgba(8,21,37,.14); }
 .topo .in { max-width:1224px; min-height:64px; gap:22px; padding:10px 22px; }
 .marca { display:inline-flex; align-items:center; gap:9px; font-size:17px; letter-spacing:-.025em; }
@@ -361,4 +355,32 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .nc-login-form h2 { font-size:25px; }
   .nc-login-form > p { margin-bottom:22px; }
   .nc-login-form { padding:0; }
+}
+
+
+/* Preferência de aparência: manual ou automática, também disponível no login. */
+.tema-controle { display:inline-flex; align-items:center; gap:7px; color:inherit; font-size:12px; font-weight:600; margin:0; white-space:nowrap; }
+.tema-controle select { width:auto; padding:5px 7px; min-height:32px; border-radius:8px; font-size:13px; cursor:pointer; }
+.topo .tema-controle { color:#d0dbe6; }
+.topo .tema-controle select { background:#25354a; color:#fff; border:1px solid #ffffff35; color-scheme:dark; }
+.topo .tema-controle select:focus-visible { outline-color:#8be3bc; }
+.topo .eu { flex-wrap:wrap; }
+:root[data-theme="dark"] .topo .eu a { color:white; }
+:root[data-theme="dark"] .topo .nav a.active { color:#c5f7e2; }
+.nc-login-toolbar { display:flex; justify-content:flex-end; margin-bottom:18px; }
+.nc-login-toolbar .tema-controle select { background:#fff; color:#17283d; border-color:#d5dee7; }
+:root[data-theme="dark"] .nc-login { background:#101923; color:#e6eef7; color-scheme:dark; }
+:root[data-theme="dark"] .nc-login-form h2 { color:#e6eef7; }
+:root[data-theme="dark"] .nc-login-form > p, :root[data-theme="dark"] .nc-login-form .nc-help { color:#b0bccc; }
+:root[data-theme="dark"] .nc-login-form label { color:#d0dbe6; }
+:root[data-theme="dark"] .nc-login-form input[type=text],
+:root[data-theme="dark"] .nc-login-form input[type=password],
+:root[data-theme="dark"] .nc-login-toolbar .tema-controle select { background:#172432; color:#e6eef7; border-color:#304153; }
+:root[data-theme="dark"] .nc-show { color:#81e1b8; }
+:root[data-theme="dark"] .nc-login-form footer { color:#b0bccc; border-color:#304153; }
+:root[data-theme="dark"] .nc-login-error { color:#ffb4ae; background:#48272a; }
+@media (max-width:640px) {
+  .topo .eu { gap:6px; }
+  .topo .tema-controle > span { display:none; }
+  .topo .tema-controle select { font-size:12px; }
 }

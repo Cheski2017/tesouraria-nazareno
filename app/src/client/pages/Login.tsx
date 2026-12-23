@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../lib/api";
 import { useSessao } from "../lib/sessao";
 
-export function Login() {
+export function Login({ controleTema }: { controleTema: ReactNode }) {
   const { atualizar } = useSessao();
   const [login, setLogin] = useState("");
   const [senha, setSenha] = useState("");
@@ -37,6 +37,7 @@ export function Login() {
       </section>
       <section className="nc-login-access">
         <div className="nc-login-form">
+          <div className="nc-login-toolbar">{controleTema}</div>
           <h2>Acessar o sistema</h2>
           <p>Entre com sua conta da tesouraria.</p>
           <form onSubmit={entrar}>
