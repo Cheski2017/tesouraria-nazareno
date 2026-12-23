@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { useSessao } from "./lib/sessao";
 import { Categorias } from "./pages/Categorias";
@@ -76,27 +76,78 @@ export function App() {
   );
 }
 
-function Layout({ children, controleTema }: { children: ReactNode; controleTema: ReactNode }) {
-  const { usuario, sair } = useSessao();
+function LinksNavegacao({ admin, aoNavegar }: { admin: boolean; aoNavegar?: () => void }) {
   return (
     <>
-      <header className="topo">
+      <NavLink to="/lancamentos" onClick={aoNavegar}>Lançamentos</NavLink>
+      <a href="/dashboard.html" onClick={aoNavegar}>Dashboard</a>
+      {admin && <NavLink to="/categorias" onClick={aoNavegar}>Categorias</NavLink>}
+      {admin && <NavLink to="/usuarios" onClick={aoNavegar}>Usuários</NavLink>}
+    </>
+  );
+}
+
+function Layout({ children, controleTema }: { children: ReactNode; controleTema: ReactNode }) {
+  const { usuario, sair } = useSessao();
+  const [menuAberto, setMenuAberto] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const gatilho = useRef<HTMLButtonElement>(null);
+  const admin = usuario?.perfil === "admin";
+  const iniciais = usuario?.nome.trim().split(/\s+/).slice(0, 2).map((nome) => nome[0]?.toUpperCase()).join("") || "U";
+  const fechar = () => setMenuAberto(false);
+
+  useEffect(() => {
+    if (!menuAberto) return;
+    const aoClicarFora = (e: PointerEvent) => {
+      if (e.target instanceof Node && !menu.current?.contains(e.target)) setMenuAberto(false);
+    };
+    const aoPressionar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuAberto(false);
+        gatilho.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", aoClicarFora);
+    document.addEventListener("keydown", aoPressionar);
+    return () => {
+      document.removeEventListener("pointerdown", aoClicarFora);
+      document.removeEventListener("keydown", aoPressionar);
+    };
+  }, [menuAberto]);
+
+  return (
+    <>
+      <header className="topo topo-v3">
         <div className="in">
-          <span className="marca"><img src="/icones/icone-192.png" alt="" /><span>Naza<span className="marca-accent">Controller</span></span></span>
-          <nav className="nav">
-            <NavLink to="/lancamentos">Lançamentos</NavLink>
-            <a href="/dashboard.html">Dashboard</a>
-            {usuario?.perfil === "admin" && <NavLink to="/categorias">Categorias</NavLink>}
-            {usuario?.perfil === "admin" && <NavLink to="/usuarios">Usuários</NavLink>}
+          <NavLink to="/lancamentos" className="marca" onClick={fechar} aria-label="NazaController, lançamentos">
+            <img src="/icones/icone-192.png" alt="" />
+            <span>Naza<span className="marca-accent">Controller</span></span>
+          </NavLink>
+          <nav className="nav nav-ampla" aria-label="Navegação principal">
+            <LinksNavegacao admin={admin} aoNavegar={fechar} />
           </nav>
-          <div className="eu">
-            {controleTema}
-            <NavLink to="/conta" title="Minha conta">
-              {usuario?.nome}
-            </NavLink>
-            <button className="btn sm" onClick={sair}>
-              Sair
+          <div className="menu-util" ref={menu}>
+            <button ref={gatilho} className="menu-gatilho" type="button" aria-label={menuAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuAberto} aria-controls="menu-usuario" onClick={() => setMenuAberto((v) => !v)}>
+              <span className="menu-compacto-icone" aria-hidden="true"><span /></span>
+              <span className="menu-avatar" aria-hidden="true">{iniciais}</span>
+              <span className="menu-nome">{usuario?.nome}</span>
+              <span className="menu-compacto-texto">Menu</span>
+              <span className="menu-chevron" aria-hidden="true">⌄</span>
             </button>
+            <div id="menu-usuario" className="menu-painel" hidden={!menuAberto}>
+              <div className="menu-perfil">
+                <span className="menu-avatar" aria-hidden="true">{iniciais}</span>
+                <div><strong>{usuario?.nome}</strong><small>{admin ? "Administrador" : usuario?.perfil === "tesoureiro" ? "Tesoureiro" : "Consulta"}</small></div>
+              </div>
+              <nav className="menu-links" aria-label="Navegação compacta">
+                <LinksNavegacao admin={admin} aoNavegar={fechar} />
+              </nav>
+              <div className="menu-preferencias">
+                <NavLink to="/conta" className="menu-conta" onClick={fechar}>Minha conta <span aria-hidden="true">›</span></NavLink>
+                {controleTema}
+                <button className="menu-sair" type="button" onClick={() => { fechar(); void sair(); }}>Sair do sistema</button>
+              </div>
+            </div>
           </div>
         </div>
       </header>
