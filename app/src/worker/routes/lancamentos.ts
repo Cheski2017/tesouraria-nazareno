@@ -4,6 +4,7 @@ import { z } from "zod";
 import { id, lancamentoSchema, mes } from "../../shared/schemas";
 import { categorias, contas, lancamentos, regras, usuarios } from "../db/schema";
 import { naoEncontrado } from "../lib/erros";
+import { exigirEdicao, exigirTipoPermitido } from "../lib/permissoes";
 import { registroHistorico } from "../lib/historico";
 import { exigirLancador, validar } from "../middleware";
 import type { AppEnv } from "../types";
@@ -37,7 +38,11 @@ export const lancamentosRoutes = new Hono<AppEnv>()
           categoriaId: lancamentos.categoriaId,
           descricao: lancamentos.descricao,
           valor: lancamentos.valor,
+          criadoPor: lancamentos.criadoPor,
           autor: usuarios.nome,
+          anexos: sql<{ id: string; nome: string; tipo: string }[]>`(
+            select coalesce(json_agg(json_build_object('id', a.id, 'nome', a.nome, 'tipo', a.tipo) order by a.criado_em), '[]'::json)
+            from anexos a where a.lancamento_id = "lancamentos"."id")`,
         })
         .from(lancamentos)
         .leftJoin(usuarios, eq(usuarios.id, lancamentos.criadoPor))
@@ -81,6 +86,7 @@ export const lancamentosRoutes = new Hono<AppEnv>()
   .post("/", exigirLancador, validar("json", lancamentoSchema), async (c) => {
     const db = c.get("db");
     const eu = c.get("usuario");
+    exigirTipoPermitido(eu, c.req.valid("json").tipo);
     const novo = { id: crypto.randomUUID(), ...colunas(c.req.valid("json")) };
     await db.batch([
       db.insert(lancamentos).values({ ...novo, criadoPor: eu.id }),
@@ -94,6 +100,8 @@ export const lancamentosRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const [antes] = await db.select().from(lancamentos).where(eq(lancamentos.id, alvo));
     if (!antes) throw naoEncontrado("Lançamento");
+    exigirEdicao(c.get("usuario"), antes);
+    exigirTipoPermitido(c.get("usuario"), c.req.valid("json").tipo);
     const depois = colunas(c.req.valid("json"));
     await db.batch([
       db.update(lancamentos).set(depois).where(eq(lancamentos.id, alvo)),
@@ -107,6 +115,7 @@ export const lancamentosRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     const [antes] = await db.select().from(lancamentos).where(eq(lancamentos.id, alvo));
     if (!antes) throw naoEncontrado("Lançamento");
+    exigirEdicao(c.get("usuario"), antes);
     await db.batch([
       db.delete(lancamentos).where(eq(lancamentos.id, alvo)),
       registroHistorico(db, { usuarioId: c.get("usuario").id, acao: "excluir", entidade: "lancamentos", entidadeId: alvo, antes }),

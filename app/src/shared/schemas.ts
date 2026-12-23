@@ -51,6 +51,9 @@ export const redefinirSenhaSchema = z.object({ senha });
 
 /* ───────── Movimento ───────── */
 
+export const TAMANHO_MAXIMO_ANEXO = 4 * 1024 * 1024;
+export const MAXIMO_ANEXOS = 5;
+
 export const mes = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Mês inválido.");
 
 const comum = {

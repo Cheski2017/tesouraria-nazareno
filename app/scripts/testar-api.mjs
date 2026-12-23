@@ -15,7 +15,7 @@ const ok = (nome, cond, extra = "") => { if (!cond) falhas++; console.log(`${con
 
 function cliente() {
   let cookie = "";
-  return async (caminho, method = "GET", body) => {
+  const chamar = async (caminho, method = "GET", body) => {
     const r = await fetch(`${base}/api${caminho}`, {
       method, body: body && JSON.stringify(body),
       headers: { Origin: base, ...(cookie && { Cookie: cookie }), ...(body && { "Content-Type": "application/json" }) },
@@ -23,6 +23,8 @@ function cliente() {
     const c = r.headers.get("set-cookie"); if (c) cookie = c.split(";")[0];
     return { s: r.status, d: await r.json().catch(() => null) };
   };
+  chamar.bruto = (caminho, { headers, ...o } = {}) => fetch(`${base}/api${caminho}`, { ...o, headers: { Origin: base, Cookie: cookie, ...headers } });
+  return chamar;
 }
 
 await sql`delete from fechamentos`;
@@ -55,35 +57,70 @@ const [{ total }] = await sql`
 ok("dezembro importado", m0.lancamentos.length > 0 && banco0 + dinheiro0 === total);
 
 const rec = { tipo: "receita", data: "2026-12-23", contaId: conta("Banco"), categoriaId: cat("Dízimo"), descricao: "TESTE DIZIMO", valor: 10050 };
-const { s, d } = await tes("/lancamentos", "POST", rec);
+const { s, d } = await adm("/lancamentos", "POST", rec);
 ok("lança receita", s === 201, d);
 ok("saldo sobe", saldo(await mes(), "Banco") === banco0 + 10050);
-ok("edita para despesa", (await tes(`/lancamentos/${d.id}`, "PUT", { ...rec, tipo: "despesa", valor: 5000 })).s === 200);
+ok("edita para despesa", (await adm(`/lancamentos/${d.id}`, "PUT", { ...rec, tipo: "despesa", valor: 5000 })).s === 200);
 ok("saldo desce", saldo(await mes(), "Banco") === banco0 - 5000);
-ok("vira transferência", (await tes(`/lancamentos/${d.id}`, "PUT", { ...rec, tipo: "transferencia", contaId: conta("Dinheiro"), contaDestinoId: conta("Banco"), valor: 20000 })).s === 200);
+ok("vira transferência", (await adm(`/lancamentos/${d.id}`, "PUT", { ...rec, tipo: "transferencia", contaId: conta("Dinheiro"), contaDestinoId: conta("Banco"), valor: 20000 })).s === 200);
 const m1 = await mes();
 ok("transferência move entre contas", saldo(m1, "Banco") === banco0 + 20000 && saldo(m1, "Dinheiro") === dinheiro0 - 20000);
 ok("transferência não tem categoria", m1.lancamentos.find((l) => l.id === d.id).categoriaId === null);
 for (const [nome, muda] of [["valor zero", { valor: 0 }], ["valor quebrado", { valor: 1.5 }], ["sem descrição", { descricao: " " }], ["data inválida", { data: "2026-02-30" }], ["data antes de 2025", { data: "2024-12-31" }], ["categoria inexistente", { categoriaId: 99999 }]])
-  ok(`recusa ${nome}`, (await tes("/lancamentos", "POST", { ...rec, ...muda })).s === 400);
-ok("recusa mesma conta", (await tes("/lancamentos", "POST", { ...rec, tipo: "transferencia", contaDestinoId: rec.contaId })).s === 400);
+  ok(`recusa ${nome}`, (await adm("/lancamentos", "POST", { ...rec, ...muda })).s === 400);
+ok("recusa mesma conta", (await adm("/lancamentos", "POST", { ...rec, tipo: "transferencia", contaDestinoId: rec.contaId })).s === 400);
 ok("consulta vê", (await con("/lancamentos?mes=2026-12")).s === 200);
 ok("consulta não lança", (await con("/lancamentos", "POST", rec)).s === 403);
 ok("consulta não exclui", (await con(`/lancamentos/${d.id}`, "DELETE")).s === 403);
 
+// Quem lança despesas
+const desp = { ...rec, tipo: "despesa", categoriaId: cat("Energia"), descricao: "TESTE LUZ", valor: 3000 };
+ok("tesoureiro não lança receita", (await tes("/lancamentos", "POST", rec)).s === 403);
+ok("tesoureiro não lança transferência", (await tes("/lancamentos", "POST", { ...rec, tipo: "transferencia", contaDestinoId: conta("Dinheiro") })).s === 403);
+const minha = (await tes("/lancamentos", "POST", desp)).d.id;
+ok("tesoureiro lança despesa", !!minha);
+ok("tesoureiro edita a própria", (await tes(`/lancamentos/${minha}`, "PUT", { ...desp, valor: 3100 })).s === 200);
+ok("não transforma em receita", (await tes(`/lancamentos/${minha}`, "PUT", rec)).s === 403);
+ok("não mexe no que outro lançou", (await tes(`/lancamentos/${d.id}`, "PUT", desp)).s === 403 && (await tes(`/lancamentos/${d.id}`, "DELETE")).s === 403);
+
+// Comprovantes
+const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), randomBytes(3_900_000)]), png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), randomBytes(2000)]);
+const envia = (quem, id, corpo, nome = "conta de luz ção.pdf") => quem.bruto(`/lancamentos/${id}/anexos`, { method: "POST", body: corpo, headers: { "Content-Type": "application/pdf", "X-Nome-Arquivo": encodeURIComponent(nome) } });
+const t0 = Date.now(), up = await envia(tes, minha, pdf);
+ok(`anexa PDF de 3,9 MB (${Date.now() - t0} ms)`, up.status === 201, up.status);
+const { id: idPdf } = await up.json();
+const down = await con.bruto(`/anexos/${idPdf}`);
+ok("comprovante volta idêntico", pdf.equals(Buffer.from(await down.arrayBuffer())) && down.headers.get("content-type") === "application/pdf");
+ok("sem login não abre comprovante", (await anon.bruto(`/anexos/${idPdf}`)).status === 401);
+ok("recusa HTML disfarçado de PDF", (await envia(tes, minha, Buffer.from("<html><script>1</script>"))).status === 400);
+// Em produção responde 413; no servidor de desenvolvimento a conexão cai antes (500).
+ok("recusa acima de 4 MB", (await envia(tes, minha, Buffer.concat([pdf, randomBytes(400_000)]))).status >= 400);
+ok("consulta não anexa", (await envia(con, minha, png)).status === 403);
+ok("não anexa no que outro lançou", (await envia(tes, d.id, png)).status === 403);
+ok("admin anexa em qualquer um", (await envia(adm, minha, png, "nota.png")).status === 201);
+const comAnexos = (await mes()).lancamentos.find((l) => l.id === minha).anexos;
+ok("lista mostra os anexos", comAnexos.length === 2 && comAnexos[0].nome === "conta de luz ção.pdf" && comAnexos[1].tipo === "image/png", comAnexos);
+for (let i = 0; i < 3; i++) await envia(tes, minha, png);
+ok("máximo de 5 anexos", (await envia(tes, minha, png)).status === 400);
+ok("remove anexo", (await tes(`/anexos/${idPdf}`, "DELETE")).s === 200 && (await tes.bruto(`/anexos/${idPdf}`)).status === 404);
+await sql`insert into fechamentos (mes, saldo_banco, saldo_dinheiro) values ('2026-12-01', 0, 0)`;
+ok("mês fechado não aceita anexo", (await envia(adm, minha, png)).status === 409 && (await adm(`/anexos/${comAnexos[1].id}`, "DELETE")).s === 409);
+await sql`delete from fechamentos`;
+ok("excluir a despesa leva os anexos", (await tes(`/lancamentos/${minha}`, "DELETE")).s === 200 && !(await sql`select 1 from anexos where lancamento_id = ${minha}`).length);
+
 const cabe = (await sql`select id from lancamentos where data = '2026-11-01' limit 1`)[0].id;
 await sql`insert into fechamentos (mes, saldo_banco, saldo_dinheiro) values ('2026-11-01', 0, 0)`;
-ok("mês fechado não aceita novo", (await tes("/lancamentos", "POST", { ...rec, data: "2026-11-30" })).s === 409);
-ok("mês anterior ao fechado também não", (await tes("/lancamentos", "POST", { ...rec, data: "2026-03-10" })).s === 409);
-ok("mês fechado não exclui", (await tes(`/lancamentos/${cabe}`, "DELETE")).s === 409);
-ok("não move para mês fechado", (await tes(`/lancamentos/${d.id}`, "PUT", { ...rec, data: "2026-11-30" })).s === 409);
+ok("mês fechado não aceita novo", (await adm("/lancamentos", "POST", { ...rec, data: "2026-11-30" })).s === 409);
+ok("mês anterior ao fechado também não", (await adm("/lancamentos", "POST", { ...rec, data: "2026-03-10" })).s === 409);
+ok("mês fechado não exclui", (await adm(`/lancamentos/${cabe}`, "DELETE")).s === 409);
+ok("não move para mês fechado", (await adm(`/lancamentos/${d.id}`, "PUT", { ...rec, data: "2026-11-30" })).s === 409);
 ok("mês seguinte continua aberto", (await tes("/lancamentos?mes=2026-12")).d.fechado === false && (await tes("/lancamentos?mes=2026-11")).d.fechado === true);
 await sql`delete from fechamentos`;
 
-ok("exclui", (await tes(`/lancamentos/${d.id}`, "DELETE")).s === 200);
+ok("exclui", (await adm(`/lancamentos/${d.id}`, "DELETE")).s === 200);
 const m2 = await mes();
 ok("saldo volta ao original", saldo(m2, "Banco") === banco0 && saldo(m2, "Dinheiro") === dinheiro0);
-const h = await sql`select acao from historico where entidade = 'lancamentos' order by id`;
+const h = await sql`select acao from historico where entidade = 'lancamentos' and entidade_id = ${d.id} order by id`;
 ok("histórico só do que foi gravado", h.map((x) => x.acao).join() === "criar,editar,editar,excluir", h);
 await adm("/usuarios/" + (await adm("/usuarios")).d.find((u) => u.login === "teste.con").id, "PUT", { nome: "Teste Con", perfil: "consulta", ativo: false });
 ok("usuário inativado perde a sessão", (await con("/lancamentos?mes=2026-12")).s === 401);

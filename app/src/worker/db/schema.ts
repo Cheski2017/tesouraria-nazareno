@@ -4,6 +4,7 @@ import {
   bigserial,
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -25,6 +26,7 @@ const atualizadoEm = () =>
     .$onUpdate(() => new Date());
 /** Dinheiro sempre em centavos inteiros, para não haver erro de arredondamento. */
 const centavos = () => bigint({ mode: "number" });
+const bytea = customType<{ data: Uint8Array }>({ dataType: () => "bytea" });
 
 /* ───────────────────────── Acesso ───────────────────────── */
 
@@ -125,6 +127,24 @@ export const lancamentos = pgTable(
         or (${t.tipo} <> 'transferencia' and ${t.contaDestinoId} is null and ${t.categoriaId} is not null)`,
     ),
   ],
+);
+
+/** Comprovantes (foto ou PDF), guardados no próprio banco. */
+export const anexos = pgTable(
+  "anexos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    lancamentoId: uuid()
+      .notNull()
+      .references(() => lancamentos.id, { onDelete: "cascade" }),
+    nome: text().notNull(),
+    tipo: text().notNull(),
+    tamanho: integer().notNull(),
+    conteudo: bytea().notNull(),
+    criadoPor: uuid().references(() => usuarios.id),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("anexos_lancamento_idx").on(t.lancamentoId)],
 );
 
 /** O último mês fechado trava ele e todos os anteriores (gatilho em 0002_trava_mes_fechado.sql). */

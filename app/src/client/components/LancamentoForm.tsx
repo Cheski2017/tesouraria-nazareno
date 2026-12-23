@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { api } from "../lib/api";
+import { MAXIMO_ANEXOS } from "../../shared/schemas";
+import { api, enviarArquivo } from "../lib/api";
+import { prepararArquivo } from "../lib/arquivo";
 import { hojeISO, lerValor, reais } from "../lib/formato";
-import { pareceTransferencia, sugerirCategoria } from "../lib/sugestao";
+import { categoriasDoTipo, pareceTransferencia, sugerirCategoria } from "../lib/sugestao";
 import type { Apoio, Lancamento, Tipo } from "../lib/tipos";
 import { useToast } from "../lib/toast";
+import { Comprovantes } from "./Comprovantes";
 import { Modal } from "./Modal";
 
 const TIPOS: [Tipo, string][] = [
@@ -16,17 +19,20 @@ type Props = {
   lancamento: Lancamento | null;
   mes: string;
   apoio: Apoio;
+  /** Roselia e Almir: o formulário já abre em despesa, sem escolher o tipo. */
+  soDespesas: boolean;
+  somenteLeitura: boolean;
   onFechar: () => void;
   /** Recebe a data gravada, ou null quando foi excluído. */
   onSalvo: (data: string | null) => void;
 };
 
-export function LancamentoForm({ lancamento: l, mes, apoio, onFechar, onSalvo }: Props) {
+export function LancamentoForm({ lancamento: l, mes, apoio, soDespesas, somenteLeitura, onFechar, onSalvo }: Props) {
   const toast = useToast();
   const hoje = hojeISO();
   const idConta = (nome: string) => apoio.contas.find((c) => c.nome === nome)?.id ?? apoio.contas[0].id;
   const [v, setV] = useState({
-    tipo: l?.tipo ?? ("receita" as Tipo),
+    tipo: l?.tipo ?? ((soDespesas ? "despesa" : "receita") as Tipo),
     data: l?.data ?? (hoje.startsWith(mes) ? hoje : `${mes}-01`),
     valor: l ? (l.valor / 100).toFixed(2).replace(".", ",") : "",
     descricao: l?.descricao ?? "",
@@ -35,6 +41,12 @@ export function LancamentoForm({ lancamento: l, mes, apoio, onFechar, onSalvo }:
   });
   // null = ainda não escolheu à mão, então vale a sugestão.
   const [escolhida, setEscolhida] = useState<number | null>(l?.categoriaId ?? null);
+  // Preenchido quando o lançamento já foi gravado: se um anexo falhar, salvar de novo não duplica.
+  const [idGravado, setIdGravado] = useState(l?.id ?? null);
+  const [anexos, setAnexos] = useState(l?.anexos ?? []);
+  const [novos, setNovos] = useState<File[]>([]);
+  const [removidos, setRemovidos] = useState<string[]>([]);
+  const [preparando, setPreparando] = useState(false);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -63,6 +75,42 @@ export function LancamentoForm({ lancamento: l, mes, apoio, onFechar, onSalvo }:
     }
   };
 
+  const anexar = async (arquivos: File[]) => {
+    setErro("");
+    if (anexos.length + novos.length + arquivos.length > MAXIMO_ANEXOS) return setErro(`São no máximo ${MAXIMO_ANEXOS} comprovantes por lançamento.`);
+    setPreparando(true);
+    try {
+      const prontos = await Promise.all(arquivos.map(prepararArquivo));
+      setNovos((n) => [...n, ...prontos]);
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setPreparando(false);
+    }
+  };
+
+  /** Cada passo concluído sai da fila, então tentar de novo só refaz o que faltou. */
+  const gravar = async (body: unknown) => {
+    let id = idGravado;
+    if (id) await api(`/lancamentos/${id}`, { method: "PUT", body });
+    else {
+      id = (await api<{ id: string }>("/lancamentos", { body })).id;
+      setIdGravado(id);
+    }
+    for (const a of removidos) {
+      await api(`/anexos/${a}`, { method: "DELETE" });
+      setRemovidos((r) => r.filter((x) => x !== a));
+    }
+    for (const f of novos) {
+      try {
+        await enviarArquivo(`/lancamentos/${id}/anexos`, f);
+      } catch (e) {
+        throw new Error(`O lançamento foi salvo, mas o comprovante "${f.name}" não: ${(e as Error).message} Tente salvar de novo.`);
+      }
+      setNovos((n) => n.filter((x) => x !== f));
+    }
+  };
+
   const salvar = (e: FormEvent) => {
     e.preventDefault();
     if (!valor) return setErro("Informe um valor válido, como 150,00.");
@@ -70,7 +118,7 @@ export function LancamentoForm({ lancamento: l, mes, apoio, onFechar, onSalvo }:
     const { tipo, data, descricao, contaId, contaDestinoId } = v;
     const body = { tipo, data, descricao, contaId, valor, ...(transf ? { contaDestinoId } : { categoriaId }) };
     enviar(
-      () => (l ? api(`/lancamentos/${l.id}`, { method: "PUT", body }) : api("/lancamentos", { body })),
+      () => gravar(body),
       l ? "Lançamento alterado." : `Lançado: ${reais(valor)}.`,
       data,
     );
@@ -89,72 +137,92 @@ export function LancamentoForm({ lancamento: l, mes, apoio, onFechar, onSalvo }:
     </div>
   );
 
+  // Se o lançamento novo já foi gravado e só o anexo falhou, a lista precisa mostrar o que entrou.
+  const fechar = () => (!l && idGravado ? onSalvo(v.data) : onFechar());
+
   return (
-    <Modal titulo={l ? "Editar lançamento" : "Novo lançamento"} onFechar={onFechar}>
+    <Modal titulo={somenteLeitura ? "Lançamento" : l ? "Editar lançamento" : soDespesas ? "Nova despesa" : "Novo lançamento"} onFechar={fechar}>
       <form onSubmit={salvar}>
-        <div className="abas" role="group" aria-label="Tipo">
-          {TIPOS.map(([t, rotulo]) => (
-            <button key={t} type="button" className={`${t} ${v.tipo === t ? "on" : ""}`} aria-pressed={v.tipo === t} onClick={() => mudarTipo(t)}>
-              {rotulo}
-            </button>
-          ))}
-        </div>
-        <div className="g2">
-          <div>
-            <label htmlFor="l_valor">Valor (R$)</label>
-            <input
-              id="l_valor"
-              className="grande"
-              type="text"
-              inputMode="decimal"
-              placeholder="0,00"
-              autoComplete="off"
-              autoFocus={!l}
-              value={v.valor}
-              onChange={(e) => setV({ ...v, valor: e.target.value })}
-            />
-          </div>
-          <div>
-            <label htmlFor="l_data">Data</label>
-            <input id="l_data" type="date" required min="2025-01-01" value={v.data} onChange={(e) => setV({ ...v, data: e.target.value })} />
-          </div>
-        </div>
-        <label htmlFor="l_desc">Descrição</label>
-        <input id="l_desc" type="text" maxLength={200} autoComplete="off" value={v.descricao} onChange={(e) => setV({ ...v, descricao: e.target.value })} />
-        {!transf && pareceTransferencia(apoio, v.descricao) && (
-          <p className="dica">
-            Parece depósito de dinheiro no banco.{" "}
-            <button type="button" className="lnk" onClick={() => mudarTipo("transferencia")}>
-              Mudar para transferência
-            </button>
-          </p>
-        )}
-        {transf ? (
+        <fieldset disabled={somenteLeitura}>
+          {!soDespesas && (
+            <div className="abas" role="group" aria-label="Tipo">
+              {TIPOS.map(([t, rotulo]) => (
+                <button key={t} type="button" className={`${t} ${v.tipo === t ? "on" : ""}`} aria-pressed={v.tipo === t} onClick={() => mudarTipo(t)}>
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="g2">
-            {selecao("l_conta", "Sai de", "contaId")}
-            {selecao("l_destino", "Entra em", "contaDestinoId")}
-          </div>
-        ) : (
-          <div className="g2">
-            {selecao("l_conta", "Conta", "contaId")}
             <div>
-              <label htmlFor="l_cat">Categoria{!escolhida && sugerida ? " (sugerida)" : ""}</label>
-              <select id="l_cat" value={categoriaId ?? ""} onChange={(e) => setEscolhida(Number(e.target.value) || null)}>
-                <option value="">Escolha…</option>
-                {apoio.categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="l_valor">Valor (R$)</label>
+              <input
+                id="l_valor"
+                className="grande"
+                type="text"
+                inputMode="decimal"
+                placeholder="0,00"
+                autoComplete="off"
+                autoFocus={!l}
+                value={v.valor}
+                onChange={(e) => setV({ ...v, valor: e.target.value })}
+              />
+            </div>
+            <div>
+              <label htmlFor="l_data">Data</label>
+              <input id="l_data" type="date" required min="2025-01-01" value={v.data} onChange={(e) => setV({ ...v, data: e.target.value })} />
             </div>
           </div>
-        )}
+          <label htmlFor="l_desc">Descrição</label>
+          <input id="l_desc" type="text" maxLength={200} autoComplete="off" value={v.descricao} onChange={(e) => setV({ ...v, descricao: e.target.value })} />
+          {!transf && !soDespesas && !somenteLeitura && pareceTransferencia(apoio, v.descricao) && (
+            <p className="dica">
+              Parece depósito de dinheiro no banco.{" "}
+              <button type="button" className="lnk" onClick={() => mudarTipo("transferencia")}>
+                Mudar para transferência
+              </button>
+            </p>
+          )}
+          {transf ? (
+            <div className="g2">
+              {selecao("l_conta", "Sai de", "contaId")}
+              {selecao("l_destino", "Entra em", "contaDestinoId")}
+            </div>
+          ) : (
+            <div className="g2">
+              {selecao("l_conta", "Conta", "contaId")}
+              <div>
+                <label htmlFor="l_cat">Categoria{!escolhida && sugerida ? " (sugerida)" : ""}</label>
+                <select id="l_cat" value={categoriaId ?? ""} onChange={(e) => setEscolhida(Number(e.target.value) || null)}>
+                  <option value="">Escolha…</option>
+                  {categoriasDoTipo(apoio, v.tipo, categoriaId).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+        </fieldset>
+        <Comprovantes
+          anexos={anexos}
+          novos={novos}
+          preparando={preparando}
+          somenteLeitura={somenteLeitura}
+          onAnexar={anexar}
+          onTirarNovo={(f) => setNovos(novos.filter((x) => x !== f))}
+          onRemover={(id) => {
+            setAnexos(anexos.filter((a) => a.id !== id));
+            setRemovidos([...removidos, id]);
+          }}
+        />
         <div className="err" role="alert">
           {erro}
         </div>
         <div className="acoes fim">
           {l &&
+            !somenteLeitura &&
             (confirmando ? (
               <button
                 type="button"
@@ -170,12 +238,14 @@ export function LancamentoForm({ lancamento: l, mes, apoio, onFechar, onSalvo }:
               </button>
             ))}
           <span className="esp" />
-          <button type="button" className="btn s" onClick={onFechar}>
-            Cancelar
+          <button type="button" className="btn s" onClick={fechar}>
+            {somenteLeitura || (!l && idGravado) ? "Fechar" : "Cancelar"}
           </button>
-          <button className="btn" disabled={enviando}>
-            {enviando ? "Salvando…" : "Salvar"}
-          </button>
+          {!somenteLeitura && (
+            <button className="btn" disabled={enviando || preparando}>
+              {enviando ? "Salvando…" : "Salvar"}
+            </button>
+          )}
         </div>
       </form>
     </Modal>

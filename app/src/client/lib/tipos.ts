@@ -4,12 +4,13 @@ export type UsuarioLista = Usuario & { ativo: boolean; ultimoAcesso: string | nu
 
 export const rotuloPerfil: Record<Perfil, string> = {
   admin: "Administrador",
-  tesoureiro: "Tesouraria",
+  tesoureiro: "Lança despesas",
   consulta: "Só consulta",
 };
 
 export type Tipo = "receita" | "despesa" | "transferencia";
 export type Item = { id: number; nome: string };
+export type Anexo = { id: string; nome: string; tipo: string };
 export type Lancamento = {
   id: string;
   data: string;
@@ -19,7 +20,9 @@ export type Lancamento = {
   categoriaId: number | null;
   descricao: string;
   valor: number;
+  criadoPor: string | null;
   autor: string | null;
+  anexos: Anexo[];
 };
 export type Mes = {
   lancamentos: Lancamento[];

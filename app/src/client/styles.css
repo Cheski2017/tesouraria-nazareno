@@ -150,3 +150,13 @@ input.grande { font-size: 20px; font-weight: 600; }
   .abas button.receita.on, .abas button.despesa.on { color: #10151f; }
   .lnk, a { color: #8db1ff; }
 }
+
+/* Comprovantes */
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.comp { margin-top: 10px; }
+.comp .rot { display: block; font-size: 12.5px; color: var(--mu); margin-bottom: 4px; }
+.arq { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+.arq > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.anexar { position: relative; width: 100%; min-height: 46px; margin: 4px 0 0; font-size: 15px; border: 1px dashed var(--mu); }
+.anexar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.anexar:focus-within { outline: 2px solid var(--ac); }

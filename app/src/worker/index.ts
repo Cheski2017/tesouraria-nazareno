@@ -3,8 +3,10 @@ import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
+import { TAMANHO_MAXIMO_ANEXO } from "../shared/schemas";
 import { codigoPg } from "./lib/erros";
 import { comDb, exigirLogin } from "./middleware";
+import { anexosRoutes } from "./routes/anexos";
 import { authRoutes } from "./routes/auth";
 import { lancamentosRoutes } from "./routes/lancamentos";
 import { usuariosRoutes } from "./routes/usuarios";
@@ -14,7 +16,10 @@ const app = new Hono<AppEnv>().basePath("/api");
 
 app.use(secureHeaders());
 app.use(csrf());
-app.use(bodyLimit({ maxSize: 100 * 1024, onError: (c) => c.json({ erro: "Requisição muito grande." }, 413) }));
+const limite = (maxSize: number, erro: string) => bodyLimit({ maxSize, onError: (c) => c.json({ erro }, 413) });
+const limiteAnexo = limite(TAMANHO_MAXIMO_ANEXO, "Arquivo muito grande: o limite é 4 MB.");
+const limitePadrao = limite(100 * 1024, "Requisição muito grande.");
+app.use((c, next) => (c.req.path.endsWith("/anexos") ? limiteAnexo : limitePadrao)(c, next));
 app.use(async (c, next) => {
   await next();
   c.header("Cache-Control", "no-store");
@@ -27,6 +32,7 @@ app.route("/auth", authRoutes);
 app.use(exigirLogin);
 app.route("/usuarios", usuariosRoutes);
 app.route("/lancamentos", lancamentosRoutes);
+app.route("/", anexosRoutes);
 
 app.notFound((c) => c.json({ erro: "Rota não encontrada." }, 404));
 

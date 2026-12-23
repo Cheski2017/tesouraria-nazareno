@@ -48,7 +48,7 @@ export function Usuarios() {
         )}
       </div>
       <p className="mu pq">
-        O administrador lança e gerencia usuários. A Tesouraria lança e edita. Só consulta vê tudo, mas não altera.
+        O administrador lança tudo e gerencia usuários. Quem lança despesas só altera as que lançou. Todos os perfis veem os lançamentos e os saldos.
       </p>
       {editando && (
         <Editor

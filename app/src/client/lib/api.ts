@@ -22,6 +22,21 @@ export async function api<T = unknown>(caminho: string, opts: { method?: string;
   return dados as T;
 }
 
+/** Envia um arquivo como corpo da requisição. */
+export async function enviarArquivo(caminho: string, arquivo: File) {
+  const r = await fetch(`/api${caminho}`, {
+    method: "POST",
+    headers: { "Content-Type": arquivo.type, "X-Nome-Arquivo": encodeURIComponent(arquivo.name) },
+    body: arquivo,
+    credentials: "same-origin",
+  });
+  if (!r.ok) {
+    if (r.status === 401) window.dispatchEvent(new Event("sessao-expirada"));
+    const dados = await r.json().catch(() => null);
+    throw new ErroHttp(r.status, dados?.erro ?? `Erro ${r.status} ao enviar o arquivo.`);
+  }
+}
+
 /** Carrega dados de um GET; `recarregar()` busca de novo. Passe null para não buscar. */
 export function useApi<T>(caminho: string | null) {
   const [dados, setDados] = useState<T | null>(null);

@@ -13,6 +13,12 @@ export function sugerirCategoria(apoio: Apoio, tipo: Tipo, descricao: string, va
   return regra?.categoriaId ?? null;
 }
 
+/** Esconde as categorias que só foram usadas no outro tipo (ex.: Dízimo numa despesa). */
+export function categoriasDoTipo(apoio: Apoio, tipo: Tipo, atual: number | null) {
+  const usos = (id: number) => apoio.usadas.filter((u) => u.categoriaId === id);
+  return apoio.categorias.filter((c) => c.id === atual || !usos(c.id).length || usos(c.id).some((u) => u.tipo === tipo));
+}
+
 export function pareceTransferencia(apoio: Apoio, descricao: string) {
   const d = semAcento(descricao);
   return apoio.regras.some((r) => r.tipo === "transferencia" && d.includes(semAcento(r.contem)));
