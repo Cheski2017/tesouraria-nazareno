@@ -1274,7 +1274,7 @@ body:has(#sec-demonstrativo.active) .topbar .range-picker{display:none}
         <div class="card monthly-controls"><div class="card-head"><span class="card-title">Quais meses você quer imprimir?</span></div>
           <div class="monthly-select-row"><label for="monthly-year">Ano</label><select id="monthly-year"></select><button type="button" class="monthly-secondary" id="monthly-select-all">Selecionar todos do ano</button><button type="button" class="monthly-secondary" id="monthly-clear">Limpar seleção</button></div>
           <div class="monthly-months" id="monthly-months" role="group" aria-label="Meses do demonstrativo"></div>
-          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="ledger" checked><span><strong>Modelo Banco e Dinheiro</strong><small>Contas lado a lado e saldo por lançamento.</small></span></label><label><input type="radio" name="monthly-format" value="compact"><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label></div></fieldset><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
+          <fieldset class="monthly-formats"><legend>Versão do demonstrativo</legend><div class="monthly-format-options"><label><input type="radio" name="monthly-format" value="ledger" checked><span><strong>Modelo Banco e Dinheiro</strong><small>Contas lado a lado e saldo por lançamento.</small></span></label><label><input type="radio" name="monthly-format" value="compact"><span><strong>Compacto horizontal</strong><small>Colunas e ajuste para otimizar uma página por mês.</small></span></label><label><input type="radio" name="monthly-format" value="detailed"><span><strong>Detalhado por lançamento</strong><small>Data, descrição, conta, valor e subtotais.</small></span></label><label><input type="radio" name="monthly-format" value="summary"><span><strong>Resumido por categoria</strong><small>Totais de receitas, despesas e saldos.</small></span></label><label><input type="radio" name="monthly-format" value="mural"><span><strong>Demonstrativo para Mural</strong><small>Entradas e saídas discriminadas, resumo mensal e composição do saldo.</small></span></label></div></fieldset><div class="monthly-options"><label><input id="monthly-signatures" type="checkbox">Incluir campos para assinatura</label><div class="monthly-note-field"><label for="monthly-note">Observação no demonstrativo (opcional)</label><textarea id="monthly-note" maxlength="220" placeholder="Escreva uma observação para aparecer no PDF."></textarea><small id="monthly-format-help">Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.</small></div></div>
           <div class="monthly-actions"><span id="monthly-count" aria-live="polite"></span><button type="button" class="projection-primary" id="monthly-export">Baixar PDF A4</button></div>
           <div id="monthly-status" role="status" aria-live="polite"></div>
         </div>
@@ -3095,11 +3095,190 @@ function monthlyBuildLedger(month,options={}){
   });return pages;
 }
 
+/* ============ DEMONSTRATIVO PARA MURAL — A4 ============ */
+function monthlyMuralData(month){
+  const model=monthlyModel(month),entries=monthlyDetailEntries(month),opening=monthlyLedgerOpening(month),closing={...opening};
+  const extras=[];
+  // Também protege nomes em estornos e ajustes de dízimos, ofertas ou doações.
+  for(const row of [...entries.receipts,...entries.expenses]){
+    const t=DATA.transacoes[row.sourceIndex];
+    if(/DIZIMO|OFERTA|DOACAO/.test(semAcentoMaiusculo(t.categoria)))row.description=String(descricaoPublica({...t,entrada:1})||t.categoria||'Contribuição');
+  }
+  const ordered=(DATA.transacoes||[]).map((t,index)=>({t,index})).filter(r=>r.t.mesAno===month).sort((a,b)=>parseDataBR(a.t.data)-parseDataBR(b.t.data)||a.index-b.index);
+  for(const {t,index} of ordered){
+    const account=monthlyLedgerAccount(t.conta),income=projNumber(t.entrada),expense=projNumber(t.saida);
+    if(account)closing[account]+=income-expense;
+    if(t.transferencia){
+      const description='Transferência interna · '+(account==='bank'?'Banco':account==='cash'?'Dinheiro':'Conta não identificada');
+      if(income!==0)extras.push({sourceIndex:index,direction:'transfer-entrada',date:t.data,description,value:income});
+      if(expense!==0)extras.push({sourceIndex:index,direction:'transfer-saida',date:t.data,description,value:-expense});
+      if(income===0&&expense===0)extras.push({sourceIndex:index,direction:'transfer-zero',date:t.data,description,value:0});
+    }else if(income===0&&expense===0){
+      extras.push({sourceIndex:index,direction:'sem-valor',date:t.data,description:'Sem valor · '+String(t.categoria||'Sem categoria'),value:0});
+    }
+  }
+  return {model,entries,closing,extras};
+}
+function monthlyMuralProblem(month){
+  const problem=monthlyLedgerProblem(month);
+  if(problem)return problem;
+  const {model,closing}=monthlyMuralData(month);
+  return Math.abs(closing.bank+closing.cash-model.closing)>.01
+    ?model.label+': a composição do saldo final não confere com o saldo consolidado. Confira as transferências e os lançamentos.':'';
+}
+function monthlyMuralLayout(month,options,data,font,balance=false){
+  const {model:m,entries,closing,extras}=data,pages=[];
+  const margin=22,gap=12,width=MONTHLY_A4.width-2*margin,colWidth=(width-gap)/2;
+  const dateWidth=32,valueWidth=68,descWidth=colWidth-dateWidth-valueWidth-14;
+  const step=font+2.2,top=145;
+  const note=String(options.note||'').trim();
+  const noteLines=note?monthlyDetailWrap('Observação: '+note,width-12,9):[];
+  const bottom=760-(options.signatures?29:0)-noteLines.length*11;
+  const tones={navy:'#142C45',green:'#17654C',red:'#A13B3B',ink:'#162B3D',muted:'#526475',line:'#D5DFE7',pale:'#F2F5F8'};
+  const sText=(s,text,x,y,w,size=font,color=tones.ink,bold=false)=>s.items.push({type:'text',text:String(text),x,y,w,h:size*1.25,size,color,bold});
+  const sRect=(s,x,y,w,h,fill)=>s.items.push({type:'rect',x,y,w,h,rx:0,fill});
+  const number=(s,value,right,y,w,size,color,bold=false,withCurrency=false,signed=false)=>{
+    const str=withCurrency?projMoney(value):(signed&&value>0?'+':'')+value.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const fitted=Math.min(size,(w-3)/(monthlyAmountWidth(str,1)||1));
+    sText(s,str,right-monthlyAmountWidth(str,fitted),y,w,fitted,color,bold);
+  };
+  const rowPieces=(row)=>{
+    const lines=monthlyDetailWrap(row.description,descWidth-3,font),pieces=[];
+    for(let offset=0;offset<lines.length;offset+=16){
+      const part=offset/16,chunk=lines.slice(offset,offset+16);
+      pieces.push({...row,part,lines:chunk,height:Math.max(step,chunk.length*step)+2});
+    }
+    return pieces;
+  };
+  const sections=[[
+    {title:'ENTRADAS',color:tones.green,rows:entries.receipts.flatMap(rowPieces),total:m.receipts}
+  ],[
+    {title:'SAÍDAS',color:tones.red,rows:entries.expenses.flatMap(rowPieces),total:m.expenses}
+  ]];
+  // Se uma coluna ficar muito mais longa, aproveita a outra para a continuação.
+  // Mantém o total apenas no fim da seção e não divide o valor de um lançamento.
+  const heightOf=group=>group.rows.reduce((h,r)=>h+r.height,0)+50;
+  if(balance){
+    const a=heightOf(sections[0][0]),b=heightOf(sections[1][0]),long=a>=b?0:1,short=1-long;
+    const group=sections[long][0],rows=group.rows,oldTotal=group.total;
+    const target=(Math.abs(a-b)-40)/2;
+    let moved=0,cut=rows.length;
+    while(cut>1&&moved<target){cut--;moved+=rows[cut].height;}
+    while(cut>0&&rows[cut]?.part>0)cut--;
+    if(cut>0&&cut<rows.length){
+      group.rows=rows.slice(0,cut);group.total=null;group.split=true;
+      sections[short].push({...group,title:group.title+' · CONT.',rows:rows.slice(cut),total:oldTotal,split:false});
+    }
+  }
+  const estimated=sections.map(groups=>groups.reduce((h,g)=>h+heightOf(g),0));
+  const extraGroups=[[],[]];
+  for(const extra of extras){
+    const i=estimated[0]<=estimated[1]?0:1,parts=rowPieces(extra);
+    extraGroups[i].push(...parts);estimated[i]+=parts.reduce((h,r)=>h+r.height,0)+(extraGroups[i].length===parts.length?35:0);
+  }
+  extraGroups.forEach((rows,i)=>{if(rows.length)sections[i].push({title:'MOVIMENTAÇÕES INTERNAS / SEM VALOR',color:tones.navy,rows,total:null});});
+  const header=(s)=>{
+    sRect(s,0,0,s.width,s.height,'#FFFFFF');
+    sRect(s,margin,20,width,2,tones.navy);
+    s.items.push({type:'image',asset:PROJ_CHURCH_LOGO,x:margin,y:26,w:49,h:49*PROJ_CHURCH_LOGO.height/PROJ_CHURCH_LOGO.width});
+    sText(s,'IGREJA EVANGÉLICA NAZARENO',margin+59,28,width-59,13,tones.navy,true);
+    sText(s,'Guarapuava – PR',margin+59,44,width-59,9,tones.muted);
+    sText(s,'Demonstrativo financeiro · '+m.label,margin+59,57,width-59,17,tones.navy,true);
+    const cardGap=6,cardWidth=(width-cardGap*3)/4;
+    [['Saldo anterior',m.opening,tones.navy,'#F0F4F8'],['Total de entradas',m.receipts,tones.green,'#EAF4EE'],['Total de saídas',m.expenses,tones.red,'#FAEEEE'],['Saldo final',m.closing,'#FFFFFF',tones.navy]].forEach(([label,value,color,fill],i)=>{
+      const x=margin+i*(cardWidth+cardGap);
+      sRect(s,x,85,cardWidth,43,fill);
+      sText(s,label,x+7,91,cardWidth-14,9,i===3?'#FFFFFF':tones.muted,true);
+      number(s,value,x+cardWidth-7,106,cardWidth-14,13,color,true,true);
+    });
+    sText(s,'Valores em R$ · Lançamentos individuais em ordem de data',margin,132,width,8.5,tones.muted);
+  };
+  const states=sections.map(()=>({section:0,row:0}));
+  const done=i=>states[i].section>=sections[i].length;
+  const maxSectionHeader=32;
+  const rowTotalHeight=18;
+  while(!done(0)||!done(1)){
+    const s={...MONTHLY_A4,title:'Demonstrativo para Mural — '+m.label,month,items:[],transactionParts:[],muralFont:font};
+    header(s);pages.push(s);
+    for(let i=0;i<2;i++){
+      const left=margin+i*(colWidth+gap),state=states[i];let y=top;
+      while(!done(i)){
+        const group=sections[i][state.section],rows=group.rows,continued=state.row>0;
+        const nextHeight=rows[state.row]?.height??(group.total===null?12:rowTotalHeight);
+        if(y+maxSectionHeader+nextHeight>bottom)break;
+        sRect(s,left,y,colWidth,17,group.color);
+        const title=group.title+(continued&&!group.title.endsWith('CONT.')?' · CONT.':'');
+        sText(s,title,left+5,y+4,colWidth-10,Math.min(9,projFit(title,9,colWidth-10)),'#FFFFFF',true);
+        y+=18;
+        sText(s,'DATA',left+4,y+2,dateWidth,8,tones.muted,true);
+        sText(s,'DESCRIÇÃO',left+dateWidth+4,y+2,descWidth,8,tones.muted,true);
+        sText(s,'VALOR',left+colWidth-39,y+2,35,8,tones.muted,true);
+        y+=14;
+        if(!rows.length){sText(s,'Sem lançamentos no mês.',left+4,y+2,colWidth-8,9,tones.muted);y+=13;}
+        while(state.row<rows.length){
+          const row=rows[state.row];
+          if(y+row.height>bottom)break;
+          if(state.row%2===0)sRect(s,left,y,colWidth,row.height,tones.pale);
+          sText(s,row.part?'cont.':String(row.date||'—').slice(0,5),left+4,y+1,dateWidth,font,tones.muted);
+          row.lines.forEach((line,n)=>sText(s,line,left+dateWidth+4,y+1+n*step,descWidth,font,tones.ink));
+          if(!row.part)number(s,row.value,left+colWidth-4,y+1,valueWidth,font,group.color,false,false,group.total===null&&!group.split&&group.title.startsWith('MOVIMENTAÇÕES'));
+          s.transactionParts.push({sourceIndex:row.sourceIndex,direction:row.direction,part:row.part,value:row.part?0:row.value});
+          y+=row.height;state.row++;
+        }
+        if(state.row<rows.length)break;
+        if(group.total!==null){
+          if(y+rowTotalHeight>bottom)break;
+          sRect(s,left,y,colWidth,rowTotalHeight-2,'#E7EDF2');
+          sText(s,'Total do mês',left+4,y+3,colWidth-valueWidth-8,9,tones.navy,true);
+          number(s,group.total,left+colWidth-4,y+3,valueWidth,10,group.color,true);y+=rowTotalHeight;
+        }
+        state.section++;state.row=0;y+=8;
+      }
+    }
+  }
+  pages.forEach((s,i)=>{
+    const y=bottom+7;
+    sRect(s,margin,y,width,36,'#EAF0F5');
+    sText(s,'COMPOSIÇÃO DO SALDO FINAL',margin+7,y+4,width-14,8.5,tones.navy,true);
+    [['Banco',closing.bank],['Dinheiro em caixa',closing.cash],['Total disponível',m.closing]].forEach(([label,value],j)=>{
+      const left=margin+7+j*(width-14)/3,cellWidth=(width-14)/3;
+      sText(s,label,left,y+18,cellWidth*.48,8.5,tones.navy,j===2);
+      number(s,value,left+cellWidth-7,y+17,cellWidth*.53,9.5,tones.navy,true,true);
+    });
+    let tail=y+40;
+    if(i===pages.length-1){
+      noteLines.forEach((line,n)=>sText(s,line,margin,tail+n*11,width,9,tones.muted));
+      tail+=noteLines.length*11;
+      if(options.signatures){
+        sRect(s,margin+12,tail+11,colWidth-24,.6,tones.muted);sRect(s,margin+colWidth+gap+12,tail+11,colWidth-24,.6,tones.muted);
+        sText(s,'Responsável pela tesouraria',margin+12,tail+14,colWidth-24,8.5,tones.muted);
+        sText(s,'Pastor responsável',margin+colWidth+gap+12,tail+14,colWidth-24,8.5,tones.muted);
+      }
+    }
+    sRect(s,margin,811,width,.6,tones.line);
+    sText(s,'NazaController · Transferências internas não compõem os totais de entradas e saídas.',margin,816,width-65,7.5,tones.muted);
+    sText(s,(i+1)+' / '+pages.length,s.width-margin-35,816,35,8,tones.muted,true);
+  });
+  return pages;
+}
+function monthlyBuildMural(month,options={}){
+  const data=monthlyMuralData(month);
+  let pages;
+  for(const font of [11,10.5,10,9.5,9]){
+    pages=monthlyMuralLayout(month,options,data,font);
+    if(pages.length===1)return pages;
+    const balanced=monthlyMuralLayout(month,options,data,font,true);
+    if(balanced.length===1)return balanced;
+    if(balanced.length<pages.length)pages=balanced;
+  }
+  return pages;
+}
+
 function monthlyBuildPages(months,options={}){
-  const valid=monthlyMonths();return [...new Set(months)].filter(m=>valid.includes(m)).sort((a,b)=>mesNum(a)-mesNum(b)).flatMap(m=>options.format==='ledger'?monthlyBuildLedger(m,options):options.format==='compact'?monthlyBuildCompact(m,options):options.format==='detailed'?monthlyBuildDetailed(m,options):monthlyBuildMonth(m,options));
+  const valid=monthlyMonths();return [...new Set(months)].filter(m=>valid.includes(m)).sort((a,b)=>mesNum(a)-mesNum(b)).flatMap(m=>options.format==='mural'?monthlyBuildMural(m,options):options.format==='ledger'?monthlyBuildLedger(m,options):options.format==='compact'?monthlyBuildCompact(m,options):options.format==='detailed'?monthlyBuildDetailed(m,options):monthlyBuildMonth(m,options));
 }
 function monthlySvg(scene){
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" data-layout="${scene.compactColumns?'compact':'portrait'}" role="img" aria-label="${projEscape(scene.title)}"><title>${projEscape(scene.title)}</title>${scene.items.map(it=>it.type==='rect'?`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`:`<text x="${it.x}" y="${it.y}" font-family="Arial, sans-serif" font-size="${it.size}" font-weight="${it.bold?'700':'400'}" fill="${it.color}" dominant-baseline="hanging">${projEscape(it.text)}</text>`).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${scene.width} ${scene.height}" data-layout="${scene.compactColumns?'compact':'portrait'}" role="img" aria-label="${projEscape(scene.title)}"><title>${projEscape(scene.title)}</title>${scene.items.map(it=>it.type==='image'?`<image href="${projEscape(it.asset.data)}" x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" preserveAspectRatio="xMidYMid meet"/>`:it.type==='rect'?`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" fill="${it.fill}"/>`:`<text x="${it.x}" y="${it.y}" font-family="Arial, sans-serif" font-size="${it.size}" font-weight="${it.bold?'700':'400'}" fill="${it.color}" dominant-baseline="hanging">${projEscape(it.text)}</text>`).join('')}</svg>`;
 }
 function monthlyRenderPreview(){
   const note=document.getElementById('monthly-note').value;
@@ -3107,12 +3286,12 @@ function monthlyRenderPreview(){
   const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'ledger';
   monthlyPages=monthlyBuildPages(monthlySelected,{note,signatures,format});
   document.getElementById('monthly-paper-format').textContent=format==='compact'?'Papel A4 · horizontal':'Papel A4 · retrato';
-  document.getElementById('monthly-format-help').textContent=format==='ledger'?'Banco e Dinheiro lado a lado, em ordem de data, com entradas, saídas e saldo após cada lançamento.':format==='compact'?(monthlyPages.length>new Set(monthlyPages.map(p=>p.month)).size?'O volume destes meses exige continuação para manter todos os lançamentos legíveis.':'Extrato em A4 horizontal, com colunas e subtotais junto às categorias para economizar papel.'):format==='detailed'?'Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.':'Valores consolidados por categoria, com receitas, despesas e saldos.';
+  document.getElementById('monthly-format-help').textContent=format==='mural'?(monthlyPages.length>new Set(monthlyPages.map(p=>p.month)).size?'O volume de lançamentos exige continuação para manter a fonte legível.':'Demonstrativo para o mural em A4 vertical, com todos os lançamentos, sem nomes de dizimistas e ofertantes.'):format==='ledger'?'Banco e Dinheiro lado a lado, em ordem de data, com entradas, saídas e saldo após cada lançamento.':format==='compact'?(monthlyPages.length>new Set(monthlyPages.map(p=>p.month)).size?'O volume destes meses exige continuação para manter todos os lançamentos legíveis.':'Extrato em A4 horizontal, com colunas e subtotais junto às categorias para economizar papel.'):format==='detailed'?'Cada lançamento aparece com data, descrição, conta e valor, agrupado por categoria.':'Valores consolidados por categoria, com receitas, despesas e saldos.';
   const months=new Set(monthlyPages.map(p=>p.month)).size;
   document.getElementById('monthly-count').textContent=months+' '+(months===1?'mês selecionado':'meses selecionados')+' · '+monthlyPages.length+' '+(monthlyPages.length===1?'página A4':'páginas A4');
   document.getElementById('monthly-export').disabled=!monthlyPages.length;
   document.getElementById('monthly-preview').innerHTML=monthlyPages.length?monthlyPages.map((p,i)=>`<figure class="monthly-paper"><figcaption>${projEscape(mesLabelLongo(p.month))} · página ${i+1} do arquivo</figcaption><div>${monthlySvg(p)}</div></figure>`).join(''):'<div class="monthly-empty">Selecione um ou mais meses acima para visualizar o demonstrativo.</div>';
-  const ledgerProblem=format==='ledger'?monthlySelected.map(monthlyLedgerProblem).find(Boolean):'';
+  const ledgerProblem=format==='mural'?monthlySelected.map(monthlyMuralProblem).find(Boolean):format==='ledger'?monthlySelected.map(monthlyLedgerProblem).find(Boolean):'';
   document.getElementById('monthly-status').textContent=ledgerProblem||'';
   if(ledgerProblem)document.getElementById('monthly-export').disabled=true;
 }
@@ -3141,8 +3320,9 @@ document.getElementById('monthly-export').addEventListener('click',()=>{
   try{
     const months=[...new Set(monthlyPages.map(p=>p.month))];
     const format=document.querySelector('input[name="monthly-format"]:checked')?.value||'ledger';
+    if(format==='mural'&&monthlySelected.some(m=>monthlyMuralProblem(m))){status.textContent='Confira os lançamentos e a composição do saldo antes de exportar.';return;}
     if(format==='ledger'&&monthlySelected.some(m=>monthlyLedgerProblem(m))){status.textContent='Confira os saldos e os dados do modelo Banco e Dinheiro antes de exportar.';return;}
-    const suffix=format==='ledger'?'_Banco_Dinheiro':format==='compact'?'_Compacto_Horizontal':format==='detailed'?'_Detalhado':'_Resumido';
+    const suffix=format==='mural'?'_Mural':format==='ledger'?'_Banco_Dinheiro':format==='compact'?'_Compacto_Horizontal':format==='detailed'?'_Detalhado':'_Resumido';
     const name=(months.length===1?'Demonstrativo_'+months[0].replace('/','_'):'Demonstrativos_'+monthlyYear+'_'+months.length+'_meses')+suffix;
     const url=URL.createObjectURL(new Blob([projPdfBytes(monthlyPages)],{type:'application/pdf'}));
     const link=document.createElement('a');link.href=url;link.download=name+'.pdf';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
