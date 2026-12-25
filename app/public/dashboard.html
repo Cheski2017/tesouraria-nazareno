@@ -3126,7 +3126,7 @@ function monthlyMuralProblem(month){
   return Math.abs(closing.bank+closing.cash-model.closing)>.01
     ?model.label+': a composição do saldo final não confere com o saldo consolidado. Confira as transferências e os lançamentos.':'';
 }
-function monthlyMuralLayout(month,options,data,font,balance=false){
+function monthlyMuralLayout(month,options,data,font){
   const {model:m,entries,closing,extras}=data,pages=[];
   const margin=22,gap=12,width=MONTHLY_A4.width-2*margin,colWidth=(width-gap)/2;
   const dateWidth=32,valueWidth=68,descWidth=colWidth-dateWidth-valueWidth-14;
@@ -3150,33 +3150,13 @@ function monthlyMuralLayout(month,options,data,font,balance=false){
     }
     return pieces;
   };
-  const sections=[[
-    {title:'ENTRADAS',color:tones.green,rows:entries.receipts.flatMap(rowPieces),total:m.receipts}
-  ],[
+  // Fluxo único: coluna esquerda, direita, próxima folha. Nunca inicia as
+  // saídas antes de concluir as entradas, nem mistura transferências com elas.
+  const sections=[
+    {title:'ENTRADAS',color:tones.green,rows:entries.receipts.flatMap(rowPieces),total:m.receipts},
     {title:'SAÍDAS',color:tones.red,rows:entries.expenses.flatMap(rowPieces),total:m.expenses}
-  ]];
-  // Se uma coluna ficar muito mais longa, aproveita a outra para a continuação.
-  // Mantém o total apenas no fim da seção e não divide o valor de um lançamento.
-  const heightOf=group=>group.rows.reduce((h,r)=>h+r.height,0)+50;
-  if(balance){
-    const a=heightOf(sections[0][0]),b=heightOf(sections[1][0]),long=a>=b?0:1,short=1-long;
-    const group=sections[long][0],rows=group.rows,oldTotal=group.total;
-    const target=(Math.abs(a-b)-40)/2;
-    let moved=0,cut=rows.length;
-    while(cut>1&&moved<target){cut--;moved+=rows[cut].height;}
-    while(cut>0&&rows[cut]?.part>0)cut--;
-    if(cut>0&&cut<rows.length){
-      group.rows=rows.slice(0,cut);group.total=null;group.split=true;
-      sections[short].push({...group,title:group.title+' · CONT.',rows:rows.slice(cut),total:oldTotal,split:false});
-    }
-  }
-  const estimated=sections.map(groups=>groups.reduce((h,g)=>h+heightOf(g),0));
-  const extraGroups=[[],[]];
-  for(const extra of extras){
-    const i=estimated[0]<=estimated[1]?0:1,parts=rowPieces(extra);
-    extraGroups[i].push(...parts);estimated[i]+=parts.reduce((h,r)=>h+r.height,0)+(extraGroups[i].length===parts.length?35:0);
-  }
-  extraGroups.forEach((rows,i)=>{if(rows.length)sections[i].push({title:'MOVIMENTAÇÕES INTERNAS / SEM VALOR',color:tones.navy,rows,total:null});});
+  ];
+  if(extras.length)sections.push({title:'MOVIMENTAÇÕES INTERNAS / SEM VALOR',color:tones.navy,rows:extras.flatMap(rowPieces),total:null});
   const header=(s)=>{
     sRect(s,0,0,s.width,s.height,'#FFFFFF');
     sRect(s,margin,20,width,2,tones.navy);
@@ -3191,20 +3171,25 @@ function monthlyMuralLayout(month,options,data,font,balance=false){
       sText(s,label,x+7,91,cardWidth-14,9,i===3?'#FFFFFF':tones.muted,true);
       number(s,value,x+cardWidth-7,106,cardWidth-14,13,color,true,true);
     });
-    sText(s,'Valores em R$ · Lançamentos individuais em ordem de data',margin,132,width,8.5,tones.muted);
+    sText(s,'Valores em R$ · Entradas, depois saídas · Leia da coluna esquerda para a direita',margin,132,width,8.5,tones.muted);
   };
-  const states=sections.map(()=>({section:0,row:0}));
-  const done=i=>states[i].section>=sections[i].length;
+  const state={section:0,row:0};
+  const done=()=>state.section>=sections.length;
   const maxSectionHeader=32;
   const rowTotalHeight=18;
-  while(!done(0)||!done(1)){
+  const heightOf=group=>maxSectionHeader+(group.rows.length?group.rows.reduce((h,r)=>h+r.height,0):13)+(group.total===null?0:rowTotalHeight)+8;
+  while(!done()){
     const s={...MONTHLY_A4,title:'Demonstrativo para Mural — '+m.label,month,items:[],transactionParts:[],muralFont:font};
     header(s);pages.push(s);
     for(let i=0;i<2;i++){
-      const left=margin+i*(colWidth+gap),state=states[i];let y=top;
-      while(!done(i)){
-        const group=sections[i][state.section],rows=group.rows,continued=state.row>0;
-        const nextHeight=rows[state.row]?.height??(group.total===null?12:rowTotalHeight);
+      const left=margin+i*(colWidth+gap);let y=top;
+      while(!done()){
+        const group=sections[state.section],rows=group.rows,continued=state.row>0;
+        // Se as saídas e os demais registros couberem na segunda coluna,
+        // mantém o início de cada tipo separado para facilitar a leitura.
+        // Caso contrário, usa o espaço restante da coluna atual.
+        if(i===0&&pages.length===1&&y>top&&state.section===1&&state.row===0&&sections.slice(1).reduce((h,g)=>h+heightOf(g),0)<=bottom-top)break;
+        const nextHeight=(rows[state.row]?.height??13)+(group.total!==null&&state.row>=rows.length-1?rowTotalHeight:0);
         if(y+maxSectionHeader+nextHeight>bottom)break;
         sRect(s,left,y,colWidth,17,group.color);
         const title=group.title+(continued&&!group.title.endsWith('CONT.')?' · CONT.':'');
@@ -3217,11 +3202,11 @@ function monthlyMuralLayout(month,options,data,font,balance=false){
         if(!rows.length){sText(s,'Sem lançamentos no mês.',left+4,y+2,colWidth-8,9,tones.muted);y+=13;}
         while(state.row<rows.length){
           const row=rows[state.row];
-          if(y+row.height>bottom)break;
+          if(y+row.height+(group.total!==null&&state.row===rows.length-1?rowTotalHeight:0)>bottom)break;
           if(state.row%2===0)sRect(s,left,y,colWidth,row.height,tones.pale);
           sText(s,row.part?'cont.':String(row.date||'—').slice(0,5),left+4,y+1,dateWidth,font,tones.muted);
           row.lines.forEach((line,n)=>sText(s,line,left+dateWidth+4,y+1+n*step,descWidth,font,tones.ink));
-          if(!row.part)number(s,row.value,left+colWidth-4,y+1,valueWidth,font,group.color,false,false,group.total===null&&!group.split&&group.title.startsWith('MOVIMENTAÇÕES'));
+          if(!row.part)number(s,row.value,left+colWidth-4,y+1,valueWidth,font,group.color,false,false,group.total===null);
           s.transactionParts.push({sourceIndex:row.sourceIndex,direction:row.direction,part:row.part,value:row.part?0:row.value});
           y+=row.height;state.row++;
         }
@@ -3267,9 +3252,6 @@ function monthlyBuildMural(month,options={}){
   for(const font of [11,10.5,10,9.5,9]){
     pages=monthlyMuralLayout(month,options,data,font);
     if(pages.length===1)return pages;
-    const balanced=monthlyMuralLayout(month,options,data,font,true);
-    if(balanced.length===1)return balanced;
-    if(balanced.length<pages.length)pages=balanced;
   }
   return pages;
 }
